@@ -5,7 +5,7 @@
   "version": "0.0.1",
   "publisher": "local",
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.150.0"
   },
   "main": "./dist/extension.js",
   "scripts": {
@@ -396,5 +396,10 @@
         "when": "activeCustomEditorId == 'flowEditor.markdown'"
       }
     ]
-  }
+  },
+  "categories": [
+    "Notebooks",
+    "Other"
+  ],
+  "license": "UNLICENSED"
 }

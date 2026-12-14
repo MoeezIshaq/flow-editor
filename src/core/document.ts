@@ -8,6 +8,7 @@ import { Alert } from './extensions/alert';
 import { Frontmatter } from './extensions/frontmatter';
 import { RawInlineHtml } from './extensions/rawInlineHtml';
 import { syntaxExtensions } from './extensions/syntax';
+import { Panels, Toc, FileCard } from './extensions/blocks';
 
 interface Segment {
   raw: string; // original source for one top-level block, plus its trailing blank lines
@@ -24,9 +25,16 @@ export interface OpenOptions {
   resolveImageSrc?: (src: string) => string;
   /** Replaces the default code block (the webview adds a mermaid-rendering one). */
   codeBlock?: AnyExtension;
+  /** Replace core extensions by name (the webview adds node views this way). */
+  overrides?: AnyExtension[];
 }
 
-export const makeExtensions = (opts: OpenOptions = {}): AnyExtension[] => [
+export const makeExtensions = (opts: OpenOptions = {}): AnyExtension[] => withOverrides(baseExtensions(opts), opts.overrides);
+
+const withOverrides = (list: AnyExtension[], overrides: AnyExtension[] = []): AnyExtension[] =>
+  list.map((e) => overrides.find((o) => o.name === e.name) ?? e);
+
+const baseExtensions = (opts: OpenOptions): AnyExtension[] => [
   StarterKit.configure({ underline: false, ...(opts.codeBlock ? { codeBlock: false } : {}) }),
   ...(opts.codeBlock ? [opts.codeBlock] : []),
   Table,
@@ -40,6 +48,9 @@ export const makeExtensions = (opts: OpenOptions = {}): AnyExtension[] => [
   Frontmatter,
   RawInlineHtml,
   ...syntaxExtensions,
+  Panels,
+  Toc,
+  FileCard,
   Markdown,
 ];
 

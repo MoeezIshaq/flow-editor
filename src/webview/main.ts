@@ -1,5 +1,6 @@
 import { openDocument, DocumentSession } from '../core/document';
 import { MermaidCodeBlock } from './mermaidCodeBlock';
+import { TocView } from './tocView';
 import { documentStats } from '../core/stats';
 import { outline } from '../core/outline';
 import { findAll, replaceAll } from '../core/find';
@@ -27,7 +28,7 @@ function load(markdown: string): void {
   session?.editor.destroy();
   const el = document.getElementById('editor')!;
   el.innerHTML = '';
-  session = openDocument(markdown, el, { resolveImageSrc, codeBlock: MermaidCodeBlock });
+  session = openDocument(markdown, el, { resolveImageSrc, codeBlock: MermaidCodeBlock, overrides: [TocView] });
   session.editor.on('update', () => {
     refreshChrome();
     clearTimeout(timer);

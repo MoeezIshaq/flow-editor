@@ -41,3 +41,12 @@ body.dark { --vscode-editor-background: #1e1e2e; color: #e5e7eb; }
 .html-comment { opacity: .5; cursor: help; }
 .raw-html { font-family: monospace; opacity: .7; }
 pre[data-frontmatter] { opacity: .75; border-left: 3px solid var(--vscode-panel-border); }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 1em 0; }
+.panel-card { border: 1px solid var(--vscode-panel-border); border-radius: 8px; padding: 12px 14px; background: var(--vscode-editorWidget-background); }
+.panel-icon { font-size: 12px; opacity: .6; }
+.toc { border: 1px solid var(--vscode-panel-border); border-radius: 6px; padding: 8px 12px; margin: 1em 0; font-size: 14px; }
+.embed-card, .file-card { border: 1px solid var(--vscode-panel-border); border-radius: 6px; padding: 10px 14px; margin: .6em 0; background: var(--vscode-editorWidget-background); }
+.wikilink { color: var(--vscode-textLink-foreground, #3b82f6); border-bottom: 1px dotted currentColor; }
+.embedChip { background: var(--vscode-editorWidget-background); border-radius: 10px; padding: 0 8px; }
+.hashtag { color: #8b5cf6; }
+.reviewComment { background: #fde68a88; border-radius: 3px; padding: 0 4px; }

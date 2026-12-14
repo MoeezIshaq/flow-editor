@@ -12,3 +12,6 @@ export function outline(markdown: string, maxDepth = 3): OutlineItem[] {
   });
   return items;
 }
+
+/** Headings for a ```toc fence: same shape as the outline, limited to `level`. */
+export const computeToc = outline;

@@ -4,6 +4,7 @@ import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
 import BpmnModeler from 'bpmn-js/lib/Modeler';
 import { mountExcalidraw } from './excalidrawView';
 import ForceGraph3D from '3d-force-graph';
+import { mountPdf } from './pdfView';
 import { openDocument } from '../core/document';
 import { renderHtml } from '../core/export/htmlRenderer';
 import { vegaLiteToSvg } from '../core/editors/vega';
@@ -15,6 +16,47 @@ declare function acquireVsCodeApi(): { postMessage(m: PanelToHost): void };
 const vscode = acquireVsCodeApi();
 const root = document.getElementById('root')!;
 const change = (text: string) => vscode.postMessage({ type: 'PANEL_CHANGE', text });
+
+function renderGrid(host: HTMLElement, rows: Sheet, onChange: () => void): void {
+  const width = Math.max(1, ...rows.map((r) => r.length));
+  host.innerHTML = '';
+  const table = document.createElement('table');
+  table.className = 'grid';
+  rows.forEach((r, ri) => {
+    const tr = table.insertRow();
+    for (let ci = 0; ci < width; ci++) {
+      const td = tr.insertCell();
+      td.contentEditable = 'true';
+      td.textContent = r[ci] ?? '';
+      td.oninput = () => {
+        while (rows[ri].length <= ci) rows[ri].push('');
+        rows[ri][ci] = td.textContent ?? '';
+        onChange();
+      };
+    }
+  });
+  host.append(table);
+}
+
+function xlsxView(text: string): void {
+  const sheets: { name: string; rows: Sheet }[] = JSON.parse(text);
+  root.innerHTML = '';
+  const tabs = document.createElement('div');
+  tabs.className = 'tabs';
+  const body = document.createElement('div');
+  root.append(tabs, body);
+  const show = (i: number) => {
+    [...tabs.children].forEach((t, k) => t.classList.toggle('on', k === i));
+    renderGrid(body, sheets[i].rows, () => change(JSON.stringify(sheets)));
+  };
+  sheets.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.textContent = s.name;
+    b.onclick = () => show(i);
+    tabs.append(b);
+  });
+  show(0);
+}
 
 function sheet(fileName: string, text: string): void {
   const sep = fileName.toLowerCase().endsWith('.tsv') ? '\t' : ',';
@@ -157,6 +199,8 @@ window.addEventListener('message', (ev: MessageEvent<PanelToWebview>) => {
   else if (m.kind === 'diagram') diagram(m);
   else if (m.kind === 'graph') graph(m.text);
   else if (m.kind === 'vega') void vega(m.text);
+  else if (m.kind === 'xlsx') xlsxView(m.text);
+  else if (m.kind === 'pdf') void mountPdf(root, m.data ?? '', m.workerUri ?? '', m.preRenderPages ?? 3);
   else if (m.kind === 'presentation') presentation(m.slides ?? [], m.present ?? { fontSize: 1, widthPct: 100 });
   else if (m.kind === 'excalidraw') { if (!drawn) { drawn = true; root.innerHTML = ''; mountExcalidraw(root, m.fileName, m.text, change); } }
   else void bpmn(m.text);

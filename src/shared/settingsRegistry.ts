@@ -21,6 +21,7 @@ export const SETTINGS = {
   presentationFontSize: { type: 'number', default: 1, minimum: 0.5, maximum: 3, description: 'Presentation font scale.' },
   presentationPageWidthPct: { type: 'number', default: 100, minimum: 40, maximum: 100, description: 'Slide width as a percentage of the window.' },
   'tools.markitdownPath': { type: 'string', default: '', scope: 'machine', description: 'Path to the markitdown executable (uses PATH when empty).' },
+  'pdf.preRenderPages': { type: 'number', default: 3, minimum: 1, maximum: 20, description: 'Pages rendered immediately when a PDF opens; the rest render as you scroll.' },
   preserveHtmlComments: { type: 'boolean', default: true, description: 'Keep HTML comments when saving.' },
 } satisfies Record<string, Def>;
 

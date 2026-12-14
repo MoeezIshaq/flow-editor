@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
 import { FlowEditorProvider } from './editorProvider';
 import { registerDiagnostics } from './diagnostics';
-import { PanelEditorProvider, panelHtml } from './panelEditorProvider';
+import { PanelEditorProvider, PdfEditorProvider, panelHtml } from './panelEditorProvider';
 import { VaultService } from './vaultService';
+import { XlsxEditorProvider } from './xlsxEditorProvider';
 import { registerCommands } from './commands';
 import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
 import type { PanelKind } from '../shared/panelMessages';
@@ -24,6 +25,8 @@ export function activate(context: vscode.ExtensionContext): void {
     ...(['sheet', 'htmlOutline', 'diagram', 'bpmn', 'excalidraw', 'vega'] as PanelKind[]).map((k) =>
       vscode.window.registerCustomEditorProvider(`flowEditor.${k}`, new PanelEditorProvider(context, k), { webviewOptions: { retainContextWhenHidden: true } }),
     ),
+    vscode.window.registerCustomEditorProvider('flowEditor.pdf', new PdfEditorProvider(context) as any, { supportsMultipleEditorsPerDocument: true }),
+    vscode.window.registerCustomEditorProvider('flowEditor.xlsx', new XlsxEditorProvider(context), { supportsMultipleEditorsPerDocument: true }),
     vscode.commands.registerCommand('flowEditor.registerMcpServer', async () => {
       const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
       const store = vault.storageDir();

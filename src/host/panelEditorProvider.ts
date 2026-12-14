@@ -20,7 +20,7 @@ export function panelHtml(webview: vscode.Webview, extensionUri: vscode.Uri): st
   const nonce = randomBytes(16).toString('base64');
   const uri = (f: string) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', f));
   return `<!DOCTYPE html><html><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data:; font-src ${webview.cspSource} data:; script-src 'nonce-${nonce}'; connect-src ${webview.cspSource};">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data:; font-src ${webview.cspSource} data:; script-src 'nonce-${nonce}'; worker-src ${webview.cspSource} blob:; connect-src ${webview.cspSource};">
 <link rel="stylesheet" href="${uri('panel-base.css')}"><link rel="stylesheet" href="${uri('panel.css')}"></head><body><div id="root"></div><script nonce="${nonce}" src="${uri('panel.js')}"></script></body></html>`;
 }
 
@@ -77,6 +77,32 @@ export class PanelEditorProvider implements vscode.CustomTextEditorProvider {
       input: text,
       timeoutMs: 20_000,
       maxBytes: 20 * 1024 * 1024,
+    });
+  }
+}
+
+/** Read-only PDF viewer (pdf.js). */
+export class PdfEditorProvider implements vscode.CustomReadonlyEditorProvider {
+  constructor(private readonly context: vscode.ExtensionContext) {}
+
+  openCustomDocument(uri: vscode.Uri): vscode.CustomDocument {
+    return { uri, dispose() {} };
+  }
+
+  async resolveCustomEditor(doc: vscode.CustomDocument, panel: vscode.WebviewPanel): Promise<void> {
+    const webview = panel.webview;
+    webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist')] };
+    webview.html = panelHtml(webview, this.context.extensionUri);
+    webview.onDidReceiveMessage(async (m: PanelToHost) => {
+      if (m.type !== 'PANEL_READY') return;
+      const bytes = await vscode.workspace.fs.readFile(doc.uri);
+      const msg: PanelToWebview = {
+        type: 'PANEL_LOAD', kind: 'pdf', fileName: basename(doc.uri.fsPath), text: '',
+        data: Buffer.from(bytes).toString('base64'),
+        workerUri: webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'pdf.worker.js')).toString(),
+        preRenderPages: vscode.workspace.getConfiguration('flowEditor').get<number>('pdf.preRenderPages', 3),
+      };
+      void webview.postMessage(msg);
     });
   }
 }

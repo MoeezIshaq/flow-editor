@@ -1,0 +1,11 @@
+src/**
+test/**
+scripts/**
+.scratch/**
+docs/**
+node_modules/**
+**/*.map
+tsconfig.json
+jest.config.js
+esbuild.mjs
+.vscode/**

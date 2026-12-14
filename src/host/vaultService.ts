@@ -80,6 +80,8 @@ export class VaultService implements vscode.Disposable {
     this.changed.fire();
   }
 
+  noteNames(): string[] { return [...this.notes.keys()].map((p) => p.replace(/\.(md|markdown)$/i, '')); }
+
   stats() {
     return { notes: this.notes.size, broken: this.graph.broken.length, orphans: this.graph.orphans.length, tags: Object.keys(this.graph.tagIndex).length };
   }

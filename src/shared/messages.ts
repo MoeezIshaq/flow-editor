@@ -1,7 +1,7 @@
 import type { FlowSettings } from './settingsRegistry';
 /** Typed host <-> webview contract. Never post raw strings; use these types. */
 export const WebviewToHost = { READY: 'READY', EDIT: 'EDIT', SOURCE_REQUEST: 'SOURCE_REQUEST', EXPORT_PAYLOAD: 'EXPORT_PAYLOAD' } as const;
-export const HostToWebview = { UPDATE: 'UPDATE', SAVED: 'SAVED', SETTINGS_UPDATE: 'SETTINGS_UPDATE', EXPORT_REQUEST: 'EXPORT_REQUEST' } as const;
+export const HostToWebview = { UPDATE: 'UPDATE', SAVED: 'SAVED', SETTINGS_UPDATE: 'SETTINGS_UPDATE', EXPORT_REQUEST: 'EXPORT_REQUEST', NOTES: 'NOTES' } as const;
 
 export type ToHost =
   | { type: typeof WebviewToHost.READY }
@@ -13,6 +13,7 @@ export type ToWebview =
   | { type: typeof HostToWebview.UPDATE; markdown: string; baseUri: string }
   | { type: typeof HostToWebview.SAVED }
   | { type: typeof HostToWebview.SETTINGS_UPDATE; settings: FlowSettings }
-  | { type: typeof HostToWebview.EXPORT_REQUEST; format: ExportFormat };
+  | { type: typeof HostToWebview.EXPORT_REQUEST; format: ExportFormat }
+  | { type: typeof HostToWebview.NOTES; names: string[] };
 
 export type ExportFormat = 'html' | 'pdf' | 'docx';

@@ -70,3 +70,7 @@ body.theme-rosewood.light { --vscode-editor-background:#fbf3f2; --vscode-foregro
 body.theme-rosewood.dark { --vscode-editor-background:#241214; --vscode-foreground:#f0d9d6; --vscode-editorWidget-background:#2e171a; --vscode-panel-border:#43252a; --vscode-textLink-foreground:#e07a9b; --vscode-textCodeBlock-background:#2e171a; --vscode-descriptionForeground:#f0d9d6b0; --vscode-textBlockQuote-border:#e07a9b; --vscode-toolbar-hoverBackground:#43252a; background:#241214; color:#f0d9d6; }
 body.theme-flow.light .ProseMirror h1, body.theme-flow.light .ProseMirror h2 { color: #1d4ed8; }
 body.dark { color-scheme: dark; } body.light { color-scheme: light; }
+
+.suggest { position: fixed; z-index: 10; min-width: 180px; max-height: 220px; overflow: auto; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-panel-border); border-radius: 6px; box-shadow: 0 4px 14px #0003; }
+.suggest div { padding: 4px 10px; cursor: pointer; }
+.suggest div.on, .suggest div:hover { background: var(--vscode-toolbar-hoverBackground); }

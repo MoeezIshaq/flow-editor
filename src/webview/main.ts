@@ -7,6 +7,7 @@ import { outline } from '../core/outline';
 import { findAll, replaceAll } from '../core/find';
 import { tabularToMarkdown } from '../core/paste';
 import { sortTableByColumn } from '../core/tableOps';
+import { suggestNotes, wikilinkQueryBefore } from '../core/vault/suggest';
 import { HostToWebview, ToHost, ToWebview, WebviewToHost } from '../shared/messages';
 import type { FlowSettings } from '../shared/settingsRegistry';
 import type { ExportFormat } from '../shared/messages';
@@ -19,6 +20,7 @@ let session: DocumentSession | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastSent: string | undefined;
 let sourceMode = false;
+let noteNames: string[] = [];
 
 let baseUri = '';
 const resolveImageSrc = (src: string) =>
@@ -33,6 +35,7 @@ function load(markdown: string): void {
   session = openDocument(markdown, el, { resolveImageSrc, codeBlock: MermaidCodeBlock, overrides: [TocView], extra: [SpellCheck] });
   session.editor.on('update', () => {
     refreshChrome();
+    updateSuggest();
     clearTimeout(timer);
     timer = setTimeout(() => {
       lastSent = session!.serialize();
@@ -122,6 +125,7 @@ function toggleSource(): void {
 window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
   const m = ev.data;
   if (m.type === HostToWebview.SETTINGS_UPDATE) applySettings(m.settings);
+  else if (m.type === HostToWebview.NOTES) noteNames = m.names;
   else if (m.type === HostToWebview.EXPORT_REQUEST) void exportNow(m.format);
   else if (m.type === HostToWebview.UPDATE && m.markdown !== lastSent) {
     baseUri = m.baseUri;
@@ -227,3 +231,49 @@ async function exportNow(format: ExportFormat): Promise<void> {
   const diagrams = await renderDiagramsForExport(sources);
   post({ type: WebviewToHost.EXPORT_PAYLOAD, format, doc: session.editor.getJSON(), diagrams });
 }
+
+// ---- wikilink autocomplete after typing [[ ----
+let pop: HTMLDivElement | null = null;
+let items: string[] = [];
+let sel = 0;
+function closeSuggest(): void { pop?.remove(); pop = null; items = []; }
+function updateSuggest(): void {
+  const e = session?.editor;
+  if (!e || !e.isFocused) return closeSuggest();
+  const { $from, empty } = e.state.selection;
+  const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\uFFFC');
+  const q = empty ? wikilinkQueryBefore(before) : null;
+  if (q === null) return closeSuggest();
+  items = suggestNotes(noteNames, q);
+  if (!items.length) return closeSuggest();
+  sel = Math.min(sel, items.length - 1);
+  if (!pop) { pop = document.createElement('div'); pop.className = 'suggest'; document.body.appendChild(pop); }
+  const c = e.view.coordsAtPos(e.state.selection.from);
+  pop.style.left = `${c.left}px`;
+  pop.style.top = `${c.bottom + 4}px`;
+  pop.innerHTML = '';
+  items.forEach((name, i) => {
+    const d = document.createElement('div');
+    d.textContent = name;
+    d.className = i === sel ? 'on' : '';
+    d.onmousedown = (ev) => { ev.preventDefault(); chooseSuggest(i); };
+    pop!.appendChild(d);
+  });
+}
+function chooseSuggest(i: number): void {
+  const e = session!.editor;
+  const { $from } = e.state.selection;
+  const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\uFFFC');
+  const q = wikilinkQueryBefore(before) ?? '';
+  const to = e.state.selection.from;
+  const from = to - q.length - 2;
+  e.chain().focus().insertContentAt({ from, to }, [{ type: 'wikilink', attrs: { target: items[i], label: '' } }, { type: 'text', text: ' ' }]).run();
+  closeSuggest();
+}
+document.addEventListener('keydown', (e) => {
+  if (!pop) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % items.length; updateSuggest(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + items.length) % items.length; updateSuggest(); }
+  else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); chooseSuggest(sel); }
+  else if (e.key === 'Escape') closeSuggest();
+}, true);

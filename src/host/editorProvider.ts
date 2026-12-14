@@ -19,7 +19,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     else this.active.post({ type: HostToWebview.EXPORT_REQUEST, format });
   }
 
-  constructor(private readonly context: vscode.ExtensionContext) {}
+  constructor(private readonly context: vscode.ExtensionContext, private readonly noteNames: () => string[] = () => []) {}
 
   async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
     const webview = panel.webview;
@@ -40,6 +40,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
       getText: () => document.getText(),
       postUpdate: (markdown: string) => {
         post({ type: HostToWebview.SETTINGS_UPDATE, settings: readSettings() });
+        post({ type: HostToWebview.NOTES, names: this.noteNames() });
         post({ type: HostToWebview.UPDATE, markdown, baseUri: webview.asWebviewUri(docDir).toString() });
       },
       replaceText: async (next: string) => {

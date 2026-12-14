@@ -18,7 +18,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const paint = () => { const s = vault.stats(); status.text = `$(graph) ${s.notes} notes · ${s.broken} broken`; status.show(); };
   context.subscriptions.push(status, vault.onDidChange(paint));
   const open = async (rel: string) => { const u = vault.uri(rel); if (u) await vscode.commands.executeCommand('vscode.openWith', u, 'flowEditor.markdown'); };
-  const provider = new FlowEditorProvider(context);
+  const provider = new FlowEditorProvider(context, () => vault.noteNames());
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(FlowEditorProvider.viewType, provider, { webviewOptions: { retainContextWhenHidden: true } }),
     ...(['sheet', 'htmlOutline', 'diagram', 'bpmn', 'excalidraw'] as PanelKind[]).map((k) =>

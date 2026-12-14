@@ -43,3 +43,36 @@ describe('Excel-style sheet grid', () => {
     expect(document.querySelector('.xl-hint')!.textContent).toBe('Double-click to edit');
   });
 });
+
+import { readWorkbook, writeWorkbook, formatValue } from '../src/core/editors/xlsx';
+import { stepDecimals } from '../src/webview/sheetGrid';
+
+describe('sheet formatting', () => {
+  it('formats numbers like Excel', () => {
+    expect(formatValue('1234.5', '$#,##0.00')).toBe('$1,234.50');
+    expect(formatValue('0.256', '0.0%')).toBe('25.6%');
+    expect(formatValue('abc', '0.00')).toBe('abc');
+    expect(stepDecimals('0.00', 1)).toBe('0.000');
+    expect(stepDecimals(undefined, 1)).toBe('0.0');
+    expect(stepDecimals('0.00%', -1)).toBe('0.0%');
+  });
+  it('keeps bold, colours, alignment and number formats through an xlsx round trip', async () => {
+    const fmt = { '0,0': { b: 1 as const, color: '#ff0000', fill: '#ffff00', h: 'center' as const, nf: '$#,##0.00', size: 14 } };
+    const back = await readWorkbook(await writeWorkbook([{ name: 'S', rows: [['5']], fmt }]));
+    expect(back[0].fmt).toEqual(fmt);
+  });
+  it('the toolbar applies bold to the selected range and reports it for saving; undo reverts', () => {
+    document.body.innerHTML = '<div id="h"></div>';
+    const changes: any[] = [];
+    mountSheet(document.getElementById('h')!, { sheets: [{ name: 'S', rows: [['a', 'b']] }], editable: true, minCols: 5, minRows: 5, onChange: (s) => changes.push(s) });
+    expect(document.querySelector('.xl-toolbar')).toBeTruthy();
+    const mousedown = (el: Element, extra = {}) => el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, ...extra }));
+    mousedown(td(0, 0)); mousedown(td(0, 1), { shiftKey: true });
+    expect(document.querySelector('.xl-name')!.textContent).toBe('A1:B1');
+    (document.querySelector('[aria-label="Bold"]') as HTMLElement).click();
+    expect(changes.pop()[0].fmt).toEqual({ '0,0': { b: 1 }, '0,1': { b: 1 } });
+    expect(td(0, 1).style.fontWeight).toBe('700');
+    (document.querySelector('[aria-label="Undo"]') as HTMLElement).click();
+    expect(td(0, 1).style.fontWeight).toBe('');
+  });
+});

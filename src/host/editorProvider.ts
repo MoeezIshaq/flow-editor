@@ -150,7 +150,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
           const ext = uri.fsPath.split('.').pop()!.toLowerCase();
           const sheets = ext === 'xlsx' ? await readWorkbook(bytes) : [{ name: uri.fsPath.split('/').pop()!, rows: parseTable(new TextDecoder().decode(bytes), ext === 'tsv' ? '\t' : ',') }];
           const first = sheets[0];
-          data = { ok: true, sheet: first.name, rows: first.rows.slice(0, 500).map((r) => r.slice(0, 30)), totalRows: first.rows.length, truncated: first.rows.length > 500 };
+          data = { ok: true, sheet: first.name, rows: first.rows.slice(0, 500).map((r) => r.slice(0, 30)), fmt: (first as { fmt?: import('../core/editors/xlsx').SheetFmt }).fmt, totalRows: first.rows.length, truncated: first.rows.length > 500 };
         }
       } catch (e) {
         data = { ok: false, error: e instanceof Error ? e.message : String(e) };

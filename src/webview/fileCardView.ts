@@ -51,7 +51,7 @@ export const FileCardView = FileCard.extend({
         if (!data.rows.length || (data.rows.length === 1 && !data.rows[0].length)) { const e = el('div', 'ui-empty', 'This spreadsheet is empty.'); const o = el('button', 'ui-button ghost', 'Open empty'); o.onclick = open; e.appendChild(o); body.appendChild(e); return; }
         const host = el('div', 'xl-embed');
         body.appendChild(host);
-        mountSheet(host, { sheets: [{ name: data.sheet, rows: data.rows }], editable: false, minCols: 20, minRows: 18 });
+        mountSheet(host, { sheets: [{ name: data.sheet, rows: data.rows, fmt: data.fmt }], editable: false, minCols: 20, minRows: 18 });
         if (data.truncated) body.appendChild(el('div', 'ui-hint', `Showing the first ${data.rows.length} of ${data.totalRows} rows`));
       };
       const load = async () => { if (!isSheet(path)) return; data = null; draw(); data = await requestSheet(path); draw(); };

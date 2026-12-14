@@ -54,4 +54,4 @@ export type LinkPreview =
   | { kind: 'missing'; target: string }
   | { kind: 'blocked' };
 
-export type SheetData = { ok: true; sheet: string; rows: string[][]; totalRows: number; truncated: boolean } | { ok: false; error: string; missing?: boolean };
+export type SheetData = { ok: true; sheet: string; rows: string[][]; fmt?: import('../core/editors/xlsx').SheetFmt; totalRows: number; truncated: boolean } | { ok: false; error: string; missing?: boolean };

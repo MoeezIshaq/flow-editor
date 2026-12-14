@@ -10,7 +10,7 @@ class XlsxDocument implements vscode.CustomDocument {
   dispose(): void { this.panels.clear(); }
 }
 
-/** Spreadsheet editor for .xlsx (values only; see writeWorkbook). Supports undo/redo, save, save as, revert and backup. */
+/** Spreadsheet editor for .xlsx (values and cell formatting; see writeWorkbook). Supports undo/redo, save, save as, revert and backup. */
 export class XlsxEditorProvider implements vscode.CustomEditorProvider<XlsxDocument> {
   private readonly changed = new vscode.EventEmitter<vscode.CustomDocumentEditEvent<XlsxDocument>>();
   readonly onDidChangeCustomDocument = this.changed.event;
@@ -56,7 +56,7 @@ export class XlsxEditorProvider implements vscode.CustomEditorProvider<XlsxDocum
   private async noteLossyOnce(): Promise<void> {
     if (this.warned) return;
     this.warned = true;
-    void vscode.window.showInformationMessage('Flow saves spreadsheet values only: cell formatting and formulas in the original file are not kept.');
+    void vscode.window.showInformationMessage('Flow keeps cell values and basic formatting; formulas, charts and images in the original file are not kept.');
   }
 
   async saveCustomDocument(doc: XlsxDocument): Promise<void> {

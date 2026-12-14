@@ -126,7 +126,7 @@ export function openNewFileDialog(kind: NewFileKind): void {
   const name = input(DEFAULT_NAMES[kind]);
   const dlg = openDialog({
     title: NEW_FILE_TEXT[kind][0], size: 'sm',
-    body: (r) => r.appendChild(field('File name', name, 'Saved with this document\u2019s media files')),
+    body: (r) => r.appendChild(field('File name', name, 'Relative to this document')),
     primary: { label: NEW_FILE_TEXT[kind][1], run: () => { if (!name.value.trim()) return false; post({ type: WebviewToHost.CREATE_FILE, kind, name: name.value }); } },
   });
   name.addEventListener('keydown', (e) => { if (e.key === 'Enter') (dlg.el.querySelector('.ui-button.primary') as HTMLElement).click(); });

@@ -118,15 +118,12 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     ctx.stats = (words: number, readingMinutes: number) => { writing.text = `$(pencil) ${words} words \u00b7 ${readingMinutes} min`; writing.tooltip = 'Writing: word count and reading time'; writing.show(); };
     ctx.createFile = async (kind: import('../core/editors/templates').NewFileKind, name?: string) => {
       try {
-        const settings = readSettings();
-        const ws = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? vscode.Uri.joinPath(document.uri, '..').fsPath;
-        const dir = vscode.Uri.file(resolveMediaDir({ mode: settings.mediaPathBase as any, docPath: document.uri.fsPath, workspace: ws, mediaPath: settings.mediaPath }));
-        await vscode.workspace.fs.createDirectory(dir);
+        const dir = vscode.Uri.joinPath(document.uri, '..'); // next to the note: no new folder
         const taken = new Set((await vscode.workspace.fs.readDirectory(dir)).map(([n]) => n));
         const f = await newFile(kind, taken, name);
         const uri = vscode.Uri.joinPath(dir, f.fileName);
         await vscode.workspace.fs.writeFile(uri, f.bytes);
-        const rel = relativeMediaPath(document.uri.fsPath, uri.fsPath).replace(/\\/g, '/');
+        const rel = uri.fsPath.slice(dir.fsPath.length + 1).replace(/\\/g, '/');
         post({ type: HostToWebview.FILE_CREATED, kind, path: rel, name: f.fileName.replace(/\.[^.]+(\.svg)?$/, '') });
       } catch (e) {
         void vscode.window.showErrorMessage(`Flow Editor: could not create the file. ${e instanceof Error ? e.message : String(e)}`);

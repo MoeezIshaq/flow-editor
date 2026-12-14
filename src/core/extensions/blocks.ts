@@ -75,13 +75,16 @@ export const Toc = Node.create({
 
 const FILE = /\.(?:excalidraw(?:\.svg)?|openflow\.json|bpmn|ofk|xlsx|csv|tsv|pdf|html?|d2|dot|gv)$/i;
 
-/** `![name](diagram.bpmn)` alone in its paragraph: a card for diagrams, sheets, pdf and html. */
+/**
+ * A card for a diagram, sheet, pdf or html file. Two source forms, remembered in `form`:
+ * `![name](path)` alone in its paragraph, or a ```spreadsheet fence with `path:` and `name:`.
+ */
 export const FileCard = Node.create({
   name: 'fileCard',
   group: 'block',
   atom: true,
   addAttributes() {
-    return { name: { default: '' }, path: { default: '' } };
+    return { name: { default: '' }, path: { default: '' }, form: { default: 'embed' } };
   },
   parseHTML() {
     return [{ tag: 'div[data-filecard]' }];
@@ -92,12 +95,21 @@ export const FileCard = Node.create({
   markdownTokenizer: {
     name: 'fileCard',
     level: 'block',
-    start: (src: string) => src.search(/^!\[/m),
+    start: (src: string) => src.search(/^(?:!\[|```spreadsheet)/m),
     tokenize(src: string) {
+      const fence = /^```spreadsheet[ \t]*\n([\s\S]*?)\n```[ \t]*(?:\n|$)/.exec(src);
+      if (fence) {
+        const path = /^path:[ \t]*(.+?)[ \t]*$/m.exec(fence[1])?.[1];
+        const name = /^name:[ \t]*(.+?)[ \t]*$/m.exec(fence[1])?.[1] ?? '';
+        return path ? ({ type: 'fileCard', raw: fence[0], name, path, form: 'fence' } as any) : undefined;
+      }
       const m = /^!\[([^\]\n]*)\]\(([^)\s]+)\)[ \t]*(?:\n|$)/.exec(src);
-      return m && FILE.test(m[2]) ? ({ type: 'fileCard', raw: m[0], name: m[1], path: m[2] } as any) : undefined;
+      return m && FILE.test(m[2]) ? ({ type: 'fileCard', raw: m[0], name: m[1], path: m[2], form: 'embed' } as any) : undefined;
     },
   },
-  parseMarkdown: (token: any, h: any) => h.createNode('fileCard', { name: token.name, path: token.path }),
-  renderMarkdown: (node: any) => `![${node.attrs.name}](${node.attrs.path})`,
+  parseMarkdown: (token: any, h: any) => h.createNode('fileCard', { name: token.name, path: token.path, form: token.form }),
+  renderMarkdown: (node: any) =>
+    node.attrs.form === 'fence'
+      ? `\`\`\`spreadsheet\npath: ${node.attrs.path}\n${node.attrs.name ? `name: ${node.attrs.name}\n` : ''}\`\`\``
+      : `![${node.attrs.name}](${node.attrs.path})`,
 });

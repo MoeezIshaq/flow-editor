@@ -4,6 +4,7 @@ export interface HostContext {
   getText(): string;
   replaceText(next: string): Thenable<unknown> | void;
   postUpdate(markdown: string): void;
+  openLink(target: string): Promise<void>;
   exportDocument(format: ExportFormat, doc: unknown, diagrams: Record<string, string>): Promise<void>;
 }
 
@@ -16,6 +17,9 @@ export const handlers: Handlers = {
     await ctx.replaceText(m.markdown);
   },
   [WebviewToHost.SOURCE_REQUEST]: (_m, ctx) => ctx.postUpdate(ctx.getText()),
+  [WebviewToHost.OPEN_LINK]: async (m, ctx) => {
+    await ctx.openLink(m.target);
+  },
   [WebviewToHost.EXPORT_PAYLOAD]: async (m, ctx) => {
     await ctx.exportDocument(m.format, m.doc, m.diagrams);
   },

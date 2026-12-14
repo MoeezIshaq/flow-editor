@@ -8,6 +8,7 @@ const ctx = (text: string) => {
     replaceText: (n) => void calls.push('replace:' + n),
     postUpdate: (m) => void calls.push('update:' + m),
     exportDocument: async (f) => void calls.push('export:' + f),
+    openLink: async (t) => void calls.push('open:' + t),
   };
   return { c, calls };
 };

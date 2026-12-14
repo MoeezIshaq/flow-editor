@@ -7,6 +7,7 @@ import { EchoTracker } from './echoTracker';
 import { readSettings } from './extensionConfig';
 import { PREFIX } from '../shared/settingsRegistry';
 import { exportDocument } from './exporter';
+import { resolveLinkTarget } from '../core/links';
 import type { ExportFormat } from '../shared/messages';
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
@@ -20,6 +21,17 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   }
 
   constructor(private readonly context: vscode.ExtensionContext, private readonly noteNames: () => string[] = () => []) {}
+
+  private async openLink(document: vscode.TextDocument, raw: string): Promise<void> {
+    const folder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri ?? vscode.Uri.joinPath(document.uri, '..');
+    const rel = vscode.workspace.asRelativePath(document.uri, false).replace(/\\/g, '/');
+    const all = this.noteNames().map((n) => `${n}.md`);
+    const t = resolveLinkTarget(raw, rel, all);
+    if (t.kind === 'url') void vscode.env.openExternal(vscode.Uri.parse(t.url));
+    else if (t.kind === 'file') void vscode.commands.executeCommand('vscode.open', vscode.Uri.joinPath(folder, t.path));
+    else if (t.kind === 'missing') void vscode.window.showWarningMessage(`Flow: link target not found: ${t.target}`);
+    else if (t.kind === 'blocked') void vscode.window.showWarningMessage('Flow: this link type is blocked.');
+  }
 
   async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
     const webview = panel.webview;
@@ -59,6 +71,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
       },
     };
 
+    ctx.openLink = (target: string) => this.openLink(document, target);
     (ctx as any).exportDocument = async (format: ExportFormat, doc: unknown, diagrams: Record<string, string>) => {
       try {
         await exportDocument(document.uri, format, doc, diagrams, readSettings().chromePath);

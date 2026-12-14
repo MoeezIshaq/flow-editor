@@ -277,3 +277,13 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); chooseSuggest(sel); }
   else if (e.key === 'Escape') closeSuggest();
 }, true);
+
+// ---- Cmd/Ctrl+click opens links, wikilinks and file cards ----
+document.addEventListener('click', (ev) => {
+  const el = (ev.target as HTMLElement).closest('a[href], .wikilink, .embed-card, .file-card, [data-target], [data-path]') as HTMLElement | null;
+  if (!el || !(ev.metaKey || ev.ctrlKey)) return;
+  const target = el.getAttribute('href') ?? (el.dataset.target ? `[[${el.dataset.target}]]` : el.dataset.path);
+  if (!target) return;
+  ev.preventDefault();
+  post({ type: WebviewToHost.OPEN_LINK, target });
+});

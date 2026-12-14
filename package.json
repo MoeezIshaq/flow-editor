@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.12",
     "@types/nspell": "^2.1.6",
     "@types/react": "^19.3.3",
@@ -39,14 +40,18 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "@turbodocx/html-to-docx": "^1.24.0",
+    "3d-force-graph": "^1.80.3",
     "bpmn-js": "^18.33.1",
     "dictionary-en": "^4.0.0",
+    "js-yaml": "^5.6.0",
     "mermaid": "^12.4.1",
     "nspell": "^2.1.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "customEditors": [
       {
@@ -194,6 +199,26 @@
           "default": "",
           "description": "Path to the Graphviz dot executable (uses PATH when empty)."
         },
+        "flowEditor.indexer.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Index markdown files in the background for backlinks, search and the graph."
+        },
+        "flowEditor.linkGuardian.autoFixOnRename": {
+          "type": "boolean",
+          "default": true,
+          "description": "Rewrite markdown links when a file is renamed or moved."
+        },
+        "flowEditor.linkGuardian.warnOnDelete": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn when deleting a file that other notes link to."
+        },
+        "flowEditor.linkGuardian.ignore": {
+          "type": "string",
+          "default": "node_modules\ndist\nbuild\n.git\n.claude\n.github\nvendor",
+          "description": "Folders to skip, one per line."
+        },
         "flowEditor.preserveHtmlComments": {
           "type": "boolean",
           "default": true,
@@ -213,6 +238,26 @@
       {
         "command": "flowEditor.exportDocx",
         "title": "Flow: Export as Word (DOCX)"
+      },
+      {
+        "command": "flowEditor.rebuildIndex",
+        "title": "Flow: Rebuild Index"
+      },
+      {
+        "command": "flowEditor.showStats",
+        "title": "Flow: Show Vault Stats"
+      },
+      {
+        "command": "flowEditor.searchNotes",
+        "title": "Flow: Search Notes"
+      },
+      {
+        "command": "flowEditor.showBrokenLinks",
+        "title": "Flow: Show Broken Links"
+      },
+      {
+        "command": "flowEditor.openGraph",
+        "title": "Flow: Open Graph"
       }
     ]
   }

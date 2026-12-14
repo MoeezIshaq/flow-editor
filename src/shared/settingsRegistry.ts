@@ -13,6 +13,10 @@ export const SETTINGS = {
   chromePath: { type: 'string', default: '', description: 'Chrome/Chromium executable for PDF export (auto-detected when empty).' },
   'tools.d2Path': { type: 'string', default: '', description: 'Path to the d2 executable (uses PATH when empty).' },
   'tools.dotPath': { type: 'string', default: '', description: 'Path to the Graphviz dot executable (uses PATH when empty).' },
+  'indexer.enabled': { type: 'boolean', default: true, description: 'Index markdown files in the background for backlinks, search and the graph.' },
+  'linkGuardian.autoFixOnRename': { type: 'boolean', default: true, description: 'Rewrite markdown links when a file is renamed or moved.' },
+  'linkGuardian.warnOnDelete': { type: 'boolean', default: true, description: 'Warn when deleting a file that other notes link to.' },
+  'linkGuardian.ignore': { type: 'string', default: 'node_modules\ndist\nbuild\n.git\n.claude\n.github\nvendor', description: 'Folders to skip, one per line.' },
   preserveHtmlComments: { type: 'boolean', default: true, description: 'Keep HTML comments when saving.' },
 } satisfies Record<string, Def>;
 

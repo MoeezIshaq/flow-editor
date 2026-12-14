@@ -1,17 +1,49 @@
 import * as vscode from 'vscode';
 import { FlowEditorProvider } from './editorProvider';
 import { registerDiagnostics } from './diagnostics';
-import { PanelEditorProvider } from './panelEditorProvider';
+import { PanelEditorProvider, panelHtml } from './panelEditorProvider';
+import { VaultService } from './vaultService';
+import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
 import type { PanelKind } from '../shared/panelMessages';
 
 export function activate(context: vscode.ExtensionContext): void {
   registerDiagnostics(context);
+  const vault = new VaultService(() => vscode.workspace.workspaceFolders?.[0]?.uri);
+  context.subscriptions.push(vault);
+  void vault.rebuild();
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
+  status.command = 'flowEditor.showStats';
+  const paint = () => { const s = vault.stats(); status.text = `$(graph) ${s.notes} notes · ${s.broken} broken`; status.show(); };
+  context.subscriptions.push(status, vault.onDidChange(paint));
+  const open = async (rel: string) => { const u = vault.uri(rel); if (u) await vscode.commands.executeCommand('vscode.openWith', u, 'flowEditor.markdown'); };
   const provider = new FlowEditorProvider(context);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(FlowEditorProvider.viewType, provider, { webviewOptions: { retainContextWhenHidden: true } }),
     ...(['sheet', 'htmlOutline', 'diagram', 'bpmn', 'excalidraw'] as PanelKind[]).map((k) =>
       vscode.window.registerCustomEditorProvider(`flowEditor.${k}`, new PanelEditorProvider(context, k), { webviewOptions: { retainContextWhenHidden: true } }),
     ),
+    vscode.commands.registerCommand('flowEditor.rebuildIndex', async () => { await vault.rebuild(); void vscode.window.showInformationMessage('Flow: index rebuilt.'); }),
+    vscode.commands.registerCommand('flowEditor.showStats', () => { const s = vault.stats(); void vscode.window.showInformationMessage(`Flow vault: ${s.notes} notes, ${s.tags} tags, ${s.broken} broken links, ${s.orphans} orphans.`); }),
+    vscode.commands.registerCommand('flowEditor.searchNotes', async () => {
+      const q = await vscode.window.showInputBox({ prompt: 'Search notes (use tag:name to filter)' });
+      if (!q) return;
+      const hits = vault.search(q);
+      const pick = await vscode.window.showQuickPick(hits.map((h) => ({ label: vault.titleOf(h.path), description: h.path, rel: h.path })), { placeHolder: `${hits.length} result(s)` });
+      if (pick) await open(pick.rel);
+    }),
+    vscode.commands.registerCommand('flowEditor.showBrokenLinks', async () => {
+      const b = vault.brokenLinks();
+      const pick = await vscode.window.showQuickPick(b.map((x) => ({ label: `${x.from}:${x.line + 1}`, description: x.reason === 'missing-file' ? `"${x.target}" not found` : `heading "${x.heading}" missing in "${x.target}"`, rel: x.from })), { placeHolder: `${b.length} broken link(s)` });
+      if (pick) await open(pick.rel);
+    }),
+    vscode.commands.registerCommand('flowEditor.openGraph', () => {
+      const panel = vscode.window.createWebviewPanel('flowEditor.graph', 'Flow Graph', vscode.ViewColumn.Beside, { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist')] });
+      panel.webview.html = panelHtml(panel.webview, context.extensionUri);
+      const send = () => { const m: PanelToWebview = { type: 'PANEL_LOAD', kind: 'graph', fileName: 'graph', text: JSON.stringify(vault.graphData()) }; void panel.webview.postMessage(m); };
+      const sub = vault.onDidChange(send);
+      panel.webview.onDidReceiveMessage((m: PanelToHost) => { if (m.type === 'PANEL_READY') send(); else if (m.type === 'PANEL_OPEN') void open(m.path); });
+      panel.onDidDispose(() => sub.dispose());
+    }),
     vscode.commands.registerCommand('flowEditor.exportHtml', () => provider.requestExport('html')),
     vscode.commands.registerCommand('flowEditor.exportPdf', () => provider.requestExport('pdf')),
     vscode.commands.registerCommand('flowEditor.exportDocx', () => provider.requestExport('docx')),

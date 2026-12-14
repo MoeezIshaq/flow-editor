@@ -16,6 +16,14 @@ const exec: Exec = (cmd, args, o) =>
   });
 
 /** Text-based file editors that share one webview bundle. */
+export function panelHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
+  const nonce = randomBytes(16).toString('base64');
+  const uri = (f: string) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', f));
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data:; font-src ${webview.cspSource} data:; script-src 'nonce-${nonce}'; connect-src ${webview.cspSource};">
+<link rel="stylesheet" href="${uri('panel-base.css')}"><link rel="stylesheet" href="${uri('panel.css')}"></head><body><div id="root"></div><script nonce="${nonce}" src="${uri('panel.js')}"></script></body></html>`;
+}
+
 export class PanelEditorProvider implements vscode.CustomTextEditorProvider {
   constructor(private readonly context: vscode.ExtensionContext, private readonly kind: PanelKind) {}
 
@@ -39,6 +47,7 @@ export class PanelEditorProvider implements vscode.CustomTextEditorProvider {
     const subs = [
       webview.onDidReceiveMessage(async (m: PanelToHost) => {
         if (m.type === 'PANEL_READY') return send();
+        if (m.type === 'PANEL_OPEN') return;
         const edit = minimalEdit(document.getText(), m.text);
         if (!edit) return;
         echo = m.text;

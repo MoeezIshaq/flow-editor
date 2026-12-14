@@ -3,6 +3,7 @@ import { htmlOutline } from '../core/editors/htmlOutline';
 import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
 import BpmnModeler from 'bpmn-js/lib/Modeler';
 import { mountExcalidraw } from './excalidrawView';
+import ForceGraph3D from '3d-force-graph';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
@@ -63,6 +64,21 @@ function diagram(m: Extract<PanelToWebview, { type: 'PANEL_LOAD' }>): void {
   }
 }
 
+function graph(text: string): void {
+  root.innerHTML = '';
+  root.style.padding = '0';
+  const data = JSON.parse(text) as { nodes: { id: string; name: string }[]; links: { source: string; target: string }[] };
+  const g = new (ForceGraph3D as any)(root)
+    .graphData(data)
+    .nodeLabel('name')
+    .backgroundColor('#00000000')
+    .nodeColor(() => '#8b5cf6')
+    .linkOpacity(0.4)
+    .onNodeClick((n: { id: string }) => vscode.postMessage({ type: 'PANEL_OPEN', path: n.id }));
+  g.width(window.innerWidth).height(window.innerHeight);
+  window.addEventListener('resize', () => g.width(window.innerWidth).height(window.innerHeight));
+}
+
 let drawn = false;
 let modeler: BpmnModeler | null = null;
 let lastXml = '';
@@ -92,6 +108,7 @@ window.addEventListener('message', (ev: MessageEvent<PanelToWebview>) => {
   if (m.kind === 'sheet') sheet(m.fileName, m.text);
   else if (m.kind === 'htmlOutline') outlineView(m.text);
   else if (m.kind === 'diagram') diagram(m);
+  else if (m.kind === 'graph') graph(m.text);
   else if (m.kind === 'excalidraw') { if (!drawn) { drawn = true; root.innerHTML = ''; mountExcalidraw(root, m.fileName, m.text, change); } }
   else void bpmn(m.text);
 });

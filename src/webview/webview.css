@@ -15,3 +15,9 @@ body { margin: 0; font: 16px/1.6 var(--vscode-font-family, Inter, system-ui, san
 .ProseMirror ul[data-type="taskList"] { list-style: none; padding-left: 4px; }
 .ProseMirror ul[data-type="taskList"] li { display: flex; gap: 8px; }
 .ProseMirror mark { background: #fde68a88; }
+.alert { border-left: 4px solid var(--alert, #3b82f6); background: color-mix(in srgb, var(--alert, #3b82f6) 10%, transparent); padding: 4px 14px; margin: 1em 0; border-radius: 4px; }
+.alert::before { content: attr(data-alert); display: block; font-weight: 600; font-size: 12px; letter-spacing: .04em; color: var(--alert, #3b82f6); }
+.alert-tip { --alert: #22c55e; } .alert-important { --alert: #a855f7; } .alert-warning { --alert: #eab308; } .alert-caution { --alert: #ef4444; }
+body.dark #editor, body.light #editor { }
+body { font-size: calc(16px * var(--flow-zoom, 1)); }
+#editor { max-width: var(--flow-width, 960px); }

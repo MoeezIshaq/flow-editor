@@ -5,6 +5,7 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import Highlight from '@tiptap/extension-highlight';
 import Image from '@tiptap/extension-image';
+import { Alert } from './extensions/alert';
 
 interface Segment {
   raw: string; // original source for one top-level block, plus its trailing blank lines
@@ -27,6 +28,7 @@ export const extensions = [
   TaskItem.configure({ nested: true }),
   Highlight,
   Image,
+  Alert,
   Markdown,
 ];
 

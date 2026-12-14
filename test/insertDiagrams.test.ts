@@ -120,9 +120,8 @@ describe('App menu dark mode', () => {
     (global as any).acquireVsCodeApi = () => ({ postMessage: (m: any) => sentNow.push(m) });
     document.body.dataset.theme = 'light';
     (document.querySelector('#toolbar [aria-label="App menu"]') as HTMLElement).click();
-    const item = [...document.querySelectorAll('.ui-menu-item')].find((i) => i.textContent?.includes('Dark mode')) as HTMLElement;
-    expect(item).toBeTruthy();
-    item.click();
+    expect([...document.querySelectorAll('.ui-menu-item')].some((i) => i.textContent?.includes('Dark mode'))).toBe(true);
+    clickEntry('Dark mode');
     expect(document.body.dataset.theme).toBe('dark');
   });
 });

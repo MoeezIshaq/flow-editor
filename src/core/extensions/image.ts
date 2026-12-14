@@ -1,7 +1,13 @@
 import Image from '@tiptap/extension-image';
 
 const IMG = /^<img\b([^>]*?)\/?>[ \t]*(?:\n|$)/i;
-const attr = (s: string, name: string) => new RegExp(`${name}\\s*=\\s*"([^"]*)"`, 'i').exec(s)?.[1];
+const decode = (v: string) => v.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const escAttr = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const attr = (s: string, name: string) => {
+  const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>/]+))`, 'i').exec(s);
+  const v = m && (m[1] ?? m[2] ?? m[3]);
+  return v === null || v === undefined ? undefined : decode(v);
+};
 
 /** Image with optional width/height. Plain `![alt](src)` unless resized, then `<img ... />`. */
 export const FlowImage = Image.extend<{ resolveSrc: (src: string) => string }>({
@@ -39,7 +45,7 @@ export const FlowImage = Image.extend<{ resolveSrc: (src: string) => string }>({
   renderMarkdown(node: any) {
     const { src, alt, title, width, height } = node.attrs;
     if (width || height) {
-      const parts = [`src="${src}"`, `alt="${alt ?? ''}"`, width ? `width="${width}"` : '', height ? `height="${height}"` : ''].filter(Boolean);
+      const parts = [`src="${escAttr(src)}"`, `alt="${escAttr(alt)}"`, width ? `width="${width}"` : '', height ? `height="${height}"` : ''].filter(Boolean);
       return `<img ${parts.join(' ')} />`;
     }
     const target = /[\s()]/.test(src) ? `<${src}>` : src;

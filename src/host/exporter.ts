@@ -47,7 +47,7 @@ export async function exportDocument(
     const dir = await mkdtemp(join(tmpdir(), 'flow-pdf-'));
     try {
       const src = join(dir, 'in.html');
-      await writeFile(src, html);
+      await writeFile(src, htmlDocument(base.name, renderHtml(doc as any, { diagrams }), vscode.Uri.file(base.dir + '/').toString()));
       await run(chrome, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${target.fsPath}`, vscode.Uri.file(src).toString()], { timeout: 60_000 });
     } finally {
       await rm(dir, { recursive: true, force: true });

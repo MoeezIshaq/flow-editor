@@ -102,6 +102,7 @@ export class VaultService implements vscode.Disposable {
   private async onRename(e: vscode.FileRenameEvent): Promise<void> {
     if (!cfg().get('linkGuardian.autoFixOnRename', true)) return;
     const edit = new vscode.WorkspaceEdit();
+    const seen = new Set<string>();
     let touched = 0;
     for (const { oldUri, newUri } of e.files) {
       const from = this.rel(oldUri), to = this.rel(newUri);
@@ -111,11 +112,13 @@ export class VaultService implements vscode.Disposable {
         const docPath = docMoved ? to : rel;
         const uri = docMoved ? newUri : this.uri(rel);
         if (!uri) continue;
-        let text: string;
-        try { text = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)); } catch { continue; }
+        let d: vscode.TextDocument;
+        try { d = await vscode.workspace.openTextDocument(uri); } catch { continue; } // includes unsaved edits
+        const text = d.getText();
         const next = rewriteLinksForRename(text, { doc: docPath, from, to, docMoved });
-        if (next !== text) {
-          edit.replace(uri, new vscode.Range(0, 0, text.split('\n').length, 0), next);
+        if (next !== text && !seen.has(uri.toString())) {
+          seen.add(uri.toString());
+          edit.replace(uri, new vscode.Range(d.positionAt(0), d.positionAt(text.length)), next);
           touched++;
         }
       }

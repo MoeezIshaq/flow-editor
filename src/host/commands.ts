@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { execFile } from 'child_process';
+import { existsSync } from 'fs';
 import { writeFile } from 'fs/promises';
 import { basename, dirname, extname, join } from 'path';
 import { promisify } from 'util';
@@ -57,7 +58,9 @@ export function registerCommands(context: vscode.ExtensionContext): void {
         cmd, args: [src.fsPath], input: '', timeoutMs: 120_000, maxBytes: 50 * 1024 * 1024,
       });
       if (!r.ok) return void vscode.window.showErrorMessage(`Flow: convert failed. ${r.error} (install with: pip install markitdown)`);
-      const out = join(dirname(src.fsPath), basename(src.fsPath, extname(src.fsPath)) + '.md');
+      const stem = join(dirname(src.fsPath), basename(src.fsPath, extname(src.fsPath)));
+      let out = `${stem}.md`;
+      for (let i = 1; existsSync(out); i++) out = `${stem} (${i}).md`; // never overwrite an existing note
       await writeFile(out, r.output);
       await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(out), 'flowEditor.markdown');
     }),

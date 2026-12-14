@@ -187,16 +187,19 @@
         "flowEditor.chromePath": {
           "type": "string",
           "default": "",
+          "scope": "machine",
           "description": "Chrome/Chromium executable for PDF export (auto-detected when empty)."
         },
         "flowEditor.tools.d2Path": {
           "type": "string",
           "default": "",
+          "scope": "machine",
           "description": "Path to the d2 executable (uses PATH when empty)."
         },
         "flowEditor.tools.dotPath": {
           "type": "string",
           "default": "",
+          "scope": "machine",
           "description": "Path to the Graphviz dot executable (uses PATH when empty)."
         },
         "flowEditor.indexer.enabled": {
@@ -247,6 +250,7 @@
         "flowEditor.tools.markitdownPath": {
           "type": "string",
           "default": "",
+          "scope": "machine",
           "description": "Path to the markitdown executable (uses PATH when empty)."
         },
         "flowEditor.preserveHtmlComments": {

@@ -10,6 +10,17 @@ export const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replac
 const wrap = (tag: string, attrs = '') => (_n: JSONContent, inner: string) => `<${tag}${attrs}>${inner}</${tag}>`;
 const none: NodeFn = () => '';
 
+/** Only web, mailto, anchor and relative URLs are allowed in exported links. */
+export const safeUrl = (u: unknown): string => {
+  const v = String(u ?? '').trim();
+  return /^[a-z][a-z0-9+.-]*:/i.test(v) && !/^(https?|mailto):/i.test(v) ? '#' : v;
+};
+const SAFE_TAGS = new Set(['kbd', 'sup', 'sub', 'small', 'abbr', 'b', 'i', 'em', 'strong', 'code', 'br', 'del', 'ins', 's', 'q', 'cite', 'var', 'samp']);
+const safeInlineHtml = (html: string): string => {
+  const m = /^<(\/?)([a-zA-Z][\w-]*)/.exec(html);
+  return m && SAFE_TAGS.has(m[2].toLowerCase()) ? `<${m[1]}${m[2].toLowerCase()}>` : ''; // attributes are dropped
+};
+
 export const NODE_RENDERERS: Record<string, NodeFn> = {
   doc: (_n, inner) => inner,
   text: (n) => esc(n.text),
@@ -31,7 +42,7 @@ export const NODE_RENDERERS: Record<string, NodeFn> = {
   image: (n) => `<img src="${esc(n.attrs?.src)}" alt="${esc(n.attrs?.alt)}"${n.attrs?.width ? ` width="${n.attrs.width}"` : ''}>`,
   alert: (n, inner) => `<div class="alert alert-${String(n.attrs?.kind).toLowerCase()}"><div class="alert-title">${esc(n.attrs?.kind)}</div>${inner}</div>`,
   frontmatter: none,
-  rawInlineHtml: (n) => (String(n.attrs?.html).startsWith('<!--') ? '' : String(n.attrs?.html ?? '')),
+  rawInlineHtml: (n) => safeInlineHtml(String(n.attrs?.html ?? '')),
   wikilink: (n) => `<span class="wikilink">${esc(n.attrs?.label || n.attrs?.target)}</span>`,
   embedChip: (n) => `<span class="embed">${esc(n.attrs?.label || n.attrs?.target)}</span>`,
   embedCard: (n) => `<div class="embed-card">${esc(n.attrs?.label || n.attrs?.target)}</div>`,
@@ -44,7 +55,7 @@ export const NODE_RENDERERS: Record<string, NodeFn> = {
     walk(ctx.doc, (x) => { if (x.type === 'heading' && (x.attrs?.level ?? 1) <= (n.attrs?.level ?? 3)) items.push(`<div style="margin-left:${((x.attrs?.level ?? 1) - 1) * 14}px">${esc(textOf(x))}</div>`); });
     return `<nav class="toc">${items.join('')}</nav>`;
   },
-  fileCard: (n) => `<div class="file-card"><a href="${esc(n.attrs?.path)}">${esc(n.attrs?.name || n.attrs?.path)}</a></div>`,
+  fileCard: (n) => `<div class="file-card"><a href="${esc(safeUrl(n.attrs?.path))}">${esc(n.attrs?.name || n.attrs?.path)}</a></div>`,
 };
 
 export const MARK_RENDERERS: Record<string, MarkFn> = {
@@ -54,7 +65,7 @@ export const MARK_RENDERERS: Record<string, MarkFn> = {
   code: (i) => `<code>${i}</code>`,
   underline: (i) => `<u>${i}</u>`,
   highlight: (i) => `<mark>${i}</mark>`,
-  link: (i, a) => `<a href="${esc(a.href)}">${i}</a>`,
+  link: (i, a) => `<a href="${esc(safeUrl(a.href))}">${i}</a>`,
   textColor: (i, a) => `<span style="color: ${esc(a.color)}">${i}</span>`,
 };
 
@@ -81,8 +92,8 @@ export function renderHtml(doc: JSONContent, opts: RenderOptions = {}): string {
 }
 
 /** Standalone HTML document with the light colour scheme. */
-export function htmlDocument(title: string, body: string): string {
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(title)}</title><style>
+export function htmlDocument(title: string, body: string, baseHref?: string): string {
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; frame-src 'none'">${baseHref ? `<base href="${esc(baseHref)}">` : ''}<title>${esc(title)}</title><style>
 body{font:16px/1.6 Inter,system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#222}
 table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:6px 10px}pre{background:#f4f4f5;padding:12px;border-radius:6px;overflow:auto}
 code{background:#f4f4f5;padding:1px 4px;border-radius:3px}.alert{border-left:4px solid #3b82f6;background:#eff6ff;padding:4px 14px;margin:1em 0}

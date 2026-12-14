@@ -13,10 +13,7 @@ function outsideCode(md: string, fn: (s: string) => string): string {
 }
 
 const isUrl = (t: string) => /^[a-z][a-z0-9+.-]*:|^\/\//i.test(t);
-const rel = (fromDir: string, to: string) => {
-  const r = p.relative(fromDir, to);
-  return r.startsWith('.') ? r : r;
-};
+const rel = (fromDir: string, to: string) => encodeURI(p.relative(fromDir, to));
 const stem = (x: string) => p.basename(x).replace(/\.(md|markdown)$/i, '');
 
 export interface RenameOp { doc: string; from: string; to: string; docMoved?: boolean; allPaths?: string[] }
@@ -26,7 +23,7 @@ export function rewriteLinksForRename(md: string, op: RenameOp): string {
   const oldDir = p.dirname(op.docMoved ? op.from : op.doc);
   const newDir = p.dirname(op.docMoved ? op.to : op.doc);
   return outsideCode(md, (seg) => {
-    let out = seg.replace(/(?<!!)(\[[^\]\n]*\]\()(<?)([^)\s>#]+)(#[^)\s>]*)?(>?\))/g, (all, open, lt, target, hash = '', close) => {
+    let out = seg.replace(/(?<!!)(\[[^\]\n]*\]\()(<?)([^)\s>#]+)(#[^)\s>]*)?(>?(?:\s+(?:"[^"]*"|'[^']*'))?\))/g, (all, open, lt, target, hash = '', close) => {
       if (isUrl(target) || !/\.(md|markdown)$/i.test(target)) return all;
       const resolved = p.normalize(p.join(oldDir, decodeURI(target)));
       if (op.docMoved) {

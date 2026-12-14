@@ -110,7 +110,11 @@ async function bpmn(text: string): Promise<void> {
   try {
     await modeler.importXML(text || EMPTY_BPMN);
   } catch (e) {
-    root.innerHTML = `<pre class="error">Invalid BPMN: ${(e as Error).message}</pre>`;
+    const pre = document.createElement('pre');
+    pre.className = 'error';
+    pre.textContent = `Invalid BPMN: ${(e as Error).message}`;
+    root.innerHTML = '';
+    root.append(pre);
     return;
   }
   lastXml = text;

@@ -85,4 +85,45 @@ describe('webview smoke', () => {
     (document.getElementById('side-close') as HTMLElement).click();
     expect(document.getElementById('side')!.classList.contains('closed')).toBe(true);
   });
+
+  it('hovering a link asks for a preview and shows Open, Edit and Unlink', async () => {
+    const editor = (document.querySelector('.ProseMirror') as any).editor;
+    editor.commands.insertContentAt(editor.state.doc.content.size, { type: 'paragraph', content: [{ type: 'text', text: 'the plan', marks: [{ type: 'link', attrs: { href: './plan.md' } }] }] });
+    const a = document.querySelector('#editor a[href="./plan.md"]') as HTMLElement;
+    expect(a).toBeTruthy();
+    a.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 400));
+    expect(sent.filter((m) => m.type === 'PREVIEW_REQUEST').pop()).toEqual({ type: 'PREVIEW_REQUEST', target: './plan.md' });
+
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'PREVIEW', target: './plan.md', preview: { kind: 'markdown', path: 'notes/plan.md', text: '# Plan\n\nStep one.', truncated: false, language: 'md' } } }));
+    const card = document.querySelector('.link-card') as HTMLElement;
+    expect(card).toBeTruthy();
+    expect(card.textContent).toContain('notes/plan.md');
+    expect(card.textContent).toContain('Step one.');
+    expect([...card.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Open', 'Edit', 'Unlink']);
+
+    (card.querySelectorAll('button')[0] as HTMLElement).click();
+    expect(sent.filter((m) => m.type === 'OPEN_LINK').pop()).toEqual({ type: 'OPEN_LINK', target: './plan.md' });
+  });
+
+  it('shows a code preview and unlinks back to plain text', async () => {
+    const a = document.querySelector('#editor a[href="./plan.md"]') as HTMLElement;
+    a.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 400));
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'PREVIEW', target: './plan.md', preview: { kind: 'code', path: 'src/a.ts', text: 'export const a = 1;', truncated: true, language: 'ts' } } }));
+    const card = document.querySelector('.link-card') as HTMLElement;
+    expect(card.querySelector('pre')!.textContent).toBe('export const a = 1;');
+    expect(card.textContent).toContain('Preview truncated');
+    ([...card.querySelectorAll('button')].find((b) => b.textContent === 'Unlink') as HTMLElement).click();
+    expect(document.querySelector('#editor a[href="./plan.md"]')).toBeNull();
+    expect(document.getElementById('editor')!.textContent).toContain('the plan');
+    expect(document.querySelector('.link-card')).toBeNull();
+  });
+
+  it('uses svg icons and no emoji in the toolbar and tabs', () => {
+    expect(document.querySelectorAll('#toolbar svg.ico').length).toBeGreaterThan(15);
+    expect(document.querySelectorAll('#side-tabs svg.ico').length).toBe(6);
+    const text = (document.getElementById('toolbar')!.textContent ?? '') + (document.getElementById('side-tabs')!.textContent ?? '');
+    expect(text).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}]/u);
+  });
 });

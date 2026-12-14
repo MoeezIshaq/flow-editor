@@ -14,6 +14,10 @@ import { filterSlash, SlashItem } from '../core/slash';
 import Typography from '@tiptap/extension-typography';
 import { NodeSelection } from '@tiptap/pm/state';
 import { button, sep, showMenu, MenuItem } from './ui';
+import { icon, IconName } from '../shared/icons';
+import { unlinkAt } from '../core/unlink';
+import { renderHtml } from '../core/export/htmlRenderer';
+import type { LinkPreview } from '../shared/messages';
 import { infoLine, issuesFor, outgoingLinks, reviewCommentsIn } from '../core/panelData';
 import { SLASH_ITEMS } from '../core/slash';
 import { HostToWebview, ToHost, ToWebview, WebviewToHost } from '../shared/messages';
@@ -90,7 +94,7 @@ function renderToolbar(): void {
   };
   const run = (command: any) => post({ type: WebviewToHost.RUN_COMMAND, command });
 
-  const indent = button('⇥', 'Indent', (b) => showMenu(b, [
+  const indent = button(icon('indent'), 'Indent', (b) => showMenu(b, [
     { label: 'Indent list item', hint: 'Tab', run: () => chain().sinkListItem('listItem').run() || chain().sinkListItem('taskItem').run() },
     { label: 'Outdent list item', hint: 'Shift+Tab', run: () => chain().liftListItem('listItem').run() || chain().liftListItem('taskItem').run() },
   ]), { menu: true });
@@ -106,7 +110,7 @@ function renderToolbar(): void {
     { label: 'Remove colour', run: () => void chain().unsetMark('textColor').run() },
   ]), { menu: true });
 
-  const tableBtn = button('▦', 'Table', (b) => showMenu(b, [
+  const tableBtn = button(icon('table'), 'Table', (b) => showMenu(b, [
     { label: 'Insert table 3×2', run: () => void chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run() },
     'sep',
     { label: 'Add row after', run: () => void chain().addRowAfter().run() },
@@ -120,14 +124,14 @@ function renderToolbar(): void {
     { label: 'Delete table', run: () => void chain().deleteTable().run() },
   ]), { menu: true });
 
-  const insertBtn = button('<span class="plus">+</span> Insert', 'Insert', (b) => showMenu(b, [
+  const insertBtn = button(`${icon('plus', 15)}<span class="lbl">Insert</span>`, 'Insert', (b) => showMenu(b, [
     ...SLASH_ITEMS.map((it): MenuItem => ({ label: it.label, run: () => { const c = chain(); typeof it.insert === 'string' ? c.insertContent(it.insert, { contentType: 'markdown' }).run() : c.insertContent(it.insert).run(); } })),
     'sep',
     { label: 'Emoji…', run: () => openEmoji() },
     { label: 'Find & replace', hint: '⌘F', run: () => openFind() },
   ]), { menu: true, cls: 'insert' });
 
-  const more = button('⋯', 'More actions', (b) => showMenu(b, [
+  const more = button(icon('more'), 'More actions', (b) => showMenu(b, [
     { label: 'Export as HTML', run: () => void exportNow('html') },
     { label: 'Export as PDF', run: () => void exportNow('pdf') },
     { label: 'Export as Word (DOCX)', run: () => void exportNow('docx') },
@@ -148,15 +152,15 @@ function renderToolbar(): void {
     { label: 'Show broken links', run: () => run('showBrokenLinks') },
   ]), { menu: true });
 
-  const panel = button('▯', 'Toggle properties panel', () => $('side').classList.toggle('closed'));
+  const panel = button(icon('panel'), 'Toggle properties panel', () => $('side').classList.toggle('closed'));
 
   const items: HTMLElement[] = [
-    button('💾', 'Save', () => run('save')),
-    button('⌗', 'Toggle source', () => toggleSource()),
+    button(icon('save'), 'Save', () => run('save')),
+    button(icon('code'), 'Toggle source', () => toggleSource()),
     indent,
     sep(),
-    button('↶', 'Undo', () => void chain().undo().run()),
-    button('↷', 'Redo', () => void chain().redo().run()),
+    button(icon('undo'), 'Undo', () => void chain().undo().run()),
+    button(icon('redo'), 'Redo', () => void chain().redo().run()),
     sep(),
     block,
     sep(),
@@ -164,18 +168,18 @@ function renderToolbar(): void {
     toggle('I', 'Italic (⌘I)', () => void chain().toggleItalic().run(), () => e.isActive('italic'), 'i'),
     toggle('U', 'Underline (⌘U)', () => void chain().toggleUnderline().run(), () => e.isActive('underline'), 'u'),
     toggle('S', 'Strikethrough', () => void chain().toggleStrike().run(), () => e.isActive('strike'), 's'),
-    toggle('&lt;/&gt;', 'Inline code', () => void chain().toggleCode().run(), () => e.isActive('code')),
-    toggle('▰', 'Highlight', () => void chain().toggleHighlight().run(), () => e.isActive('highlight')),
+    toggle(icon('code'), 'Inline code', () => void chain().toggleCode().run(), () => e.isActive('code')),
+    toggle(icon('highlight'), 'Highlight', () => void chain().toggleHighlight().run(), () => e.isActive('highlight')),
     colorBtn,
     sep(),
-    toggle('•≡', 'Bullet list', () => void chain().toggleBulletList().run(), () => e.isActive('bulletList')),
-    toggle('1≡', 'Numbered list', () => void chain().toggleOrderedList().run(), () => e.isActive('orderedList')),
-    toggle('☑≡', 'Task list', () => void chain().toggleTaskList().run(), () => e.isActive('taskList')),
-    toggle('❝', 'Quote', () => void chain().toggleBlockquote().run(), () => e.isActive('blockquote')),
-    toggle('{}', 'Code block', () => void chain().toggleCodeBlock().run(), () => e.isActive('codeBlock')),
+    toggle(icon('list'), 'Bullet list', () => void chain().toggleBulletList().run(), () => e.isActive('bulletList')),
+    toggle(icon('ordered'), 'Numbered list', () => void chain().toggleOrderedList().run(), () => e.isActive('orderedList')),
+    toggle(icon('task'), 'Task list', () => void chain().toggleTaskList().run(), () => e.isActive('taskList')),
+    toggle(icon('quote'), 'Quote', () => void chain().toggleBlockquote().run(), () => e.isActive('blockquote')),
+    toggle(icon('codeblock'), 'Code block', () => void chain().toggleCodeBlock().run(), () => e.isActive('codeBlock')),
     sep(),
-    button('🔗', 'Link (⌘K)', () => openLinkBar()),
-    button('[[ ]]', 'Wiki link', () => void chain().insertContent('[[').run()),
+    button(icon('link'), 'Link (⌘K)', () => openLinkBar()),
+    button(icon('filelink'), 'Wiki link', () => void chain().insertContent('[[').run()),
     tableBtn,
     insertBtn,
     Object.assign(document.createElement('span'), { className: 'grow' }),
@@ -227,6 +231,7 @@ window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
   const m = ev.data;
   if (m.type === HostToWebview.SETTINGS_UPDATE) applySettings(m.settings);
   else if (m.type === HostToWebview.NOTES) noteNames = m.names;
+  else if (m.type === HostToWebview.PREVIEW) showPreview(m.target, m.preview);
   else if (m.type === HostToWebview.IMAGE_SAVED) {
     session?.editor.chain().focus().setImage({ src: m.src, alt: m.alt }).run();
     if (m.warning) $('status').textContent = m.warning;
@@ -248,7 +253,7 @@ post({ type: WebviewToHost.READY });
 // ---- chrome: status, outline ----
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const TABS: [string, string, string][] = [['outline', 'Outline', 'Outline'], ['props', '🔧', 'Properties'], ['links', '🔗', 'Links'], ['graph', '🕸', 'Graph'], ['comments', '💬', 'Comments'], ['issues', '⚠', 'Issues']];
+const TABS: [string, IconName, string][] = [['outline', 'outline', 'Outline'], ['props', 'wrench', 'Properties'], ['links', 'link', 'Links'], ['graph', 'graph', 'Graph'], ['comments', 'comment', 'Comments'], ['issues', 'warning', 'Issues']];
 let activeTab = 'outline';
 
 function renderTabs(): void {
@@ -256,7 +261,7 @@ function renderTabs(): void {
   tabs.innerHTML = '';
   for (const [id, label, title] of TABS) {
     const b = document.createElement('button');
-    b.textContent = label;
+    b.innerHTML = id === 'outline' ? `${icon(label, 16)}<span>Outline</span>` : icon(label, 16);
     b.title = title;
     b.className = `side-tab${id === 'outline' ? ' text' : ''}${id === activeTab ? ' on' : ''}`;
     b.onclick = () => { activeTab = id; showPane(); renderTabs(); };
@@ -584,7 +589,7 @@ document.addEventListener('dragover', (ev) => { if (ev.dataTransfer?.types.inclu
 const handle = document.createElement('div');
 handle.id = 'drag-handle';
 handle.draggable = true;
-handle.textContent = '⠿';
+handle.innerHTML = icon('grip', 16);
 handle.title = 'Drag to move block';
 document.body.appendChild(handle);
 let hoverBlock: HTMLElement | null = null;
@@ -612,3 +617,92 @@ handle.addEventListener('dragstart', (ev) => {
   ev.dataTransfer?.setDragImage(hoverBlock, 0, 0);
   if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move';
 });
+
+// ---- hover card for links: preview, open, edit, unlink ----
+let card: HTMLDivElement | null = null;
+let anchor: { el: HTMLElement; target: string } | null = null;
+let showTimer: ReturnType<typeof setTimeout> | undefined;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+function linkAt(el: HTMLElement | null): { el: HTMLElement; target: string } | null {
+  const a = el?.closest?.('#editor a[href], #editor [data-wikilink], #editor [data-embedchip]') as HTMLElement | null;
+  if (!a) return null;
+  const href = a.getAttribute('href');
+  if (href !== null) return href.startsWith('#') ? null : { el: a, target: href };
+  return { el: a, target: `[[${a.dataset.target ?? ''}]]` };
+}
+function hideCard(): void { clearTimeout(showTimer); card?.remove(); card = null; anchor = null; }
+function scheduleHide(): void { clearTimeout(hideTimer); hideTimer = setTimeout(hideCard, 250); }
+
+document.addEventListener('mouseover', (ev) => {
+  const t = ev.target as HTMLElement;
+  if (card?.contains(t)) { clearTimeout(hideTimer); return; }
+  const hit = linkAt(t);
+  if (!hit) return;
+  clearTimeout(hideTimer);
+  if (anchor?.el === hit.el) return;
+  hideCard();
+  anchor = hit;
+  showTimer = setTimeout(() => post({ type: WebviewToHost.PREVIEW_REQUEST, target: hit.target }), 350);
+});
+document.addEventListener('mouseout', (ev) => {
+  const to = ev.relatedTarget as HTMLElement | null;
+  if (to && (card?.contains(to) || linkAt(to)?.el === anchor?.el)) return;
+  if (anchor || card) scheduleHide();
+});
+
+function unlinkAnchor(el: HTMLElement): void {
+  if (!session) return;
+  const view = session.editor.view;
+  const atom = el.hasAttribute('data-wikilink') || el.hasAttribute('data-embedchip');
+  const pos = atom ? view.posAtDOM(el.parentNode!, Array.prototype.indexOf.call(el.parentNode!.childNodes, el)) : view.posAtDOM(el, 0) + 1;
+  unlinkAt(session.editor, pos);
+}
+
+function showPreview(target: string, p: LinkPreview): void {
+  if (!anchor || anchor.target !== target) return;
+  const { el } = anchor;
+  card?.remove();
+  card = document.createElement('div');
+  card.className = 'link-card';
+  const head = document.createElement('div');
+  head.className = 'lc-head';
+  const name = p.kind === 'url' ? p.url : p.kind === 'missing' ? p.target : p.kind === 'blocked' ? target : p.path;
+  head.innerHTML = icon(p.kind === 'url' ? 'link' : 'file', 15);
+  head.appendChild(Object.assign(document.createElement('span'), { textContent: name, title: name }));
+  const body = document.createElement('div');
+  body.className = 'lc-body';
+  if (p.kind === 'markdown') {
+    body.classList.add('md');
+    try { body.innerHTML = renderHtml(openDocument(p.text).editor.getJSON() as any); } catch { body.textContent = p.text; }
+  } else if (p.kind === 'code') {
+    const pre = document.createElement('pre');
+    pre.textContent = p.text;
+    body.appendChild(pre);
+  } else {
+    body.classList.add('muted');
+    body.textContent = p.kind === 'missing' ? 'This file could not be found.' : p.kind === 'url' ? 'External link.' : p.kind === 'blocked' ? 'This link type is blocked.' : 'No preview is available for this file type.';
+  }
+  if ((p.kind === 'markdown' || p.kind === 'code') && p.truncated) body.appendChild(Object.assign(document.createElement('div'), { className: 'lc-more', textContent: 'Preview truncated' }));
+
+  const actions = document.createElement('div');
+  actions.className = 'lc-actions';
+  const act = (ic: IconName, label: string, run: () => void) => {
+    const b = document.createElement('button');
+    b.innerHTML = `${icon(ic, 14)}<span>${label}</span>`;
+    b.onmousedown = (e) => e.preventDefault();
+    b.onclick = () => { run(); hideCard(); };
+    actions.appendChild(b);
+  };
+  if (p.kind !== 'blocked') act('open', 'Open', () => post({ type: WebviewToHost.OPEN_LINK, target }));
+  if (p.kind === 'markdown' || p.kind === 'code') act('edit', 'Edit', () => post({ type: WebviewToHost.OPEN_AS_TEXT, target }));
+  act('unlink', 'Unlink', () => unlinkAnchor(el));
+
+  card.append(head, body, actions);
+  const r = el.getBoundingClientRect();
+  card.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 420))}px`;
+  card.style.top = `${r.bottom + 6}px`;
+  card.onmouseenter = () => clearTimeout(hideTimer);
+  card.onmouseleave = scheduleHide;
+  document.body.appendChild(card);
+}

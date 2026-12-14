@@ -98,7 +98,7 @@ export const Wikilink = inlineAtom({
 
 export const EmbedChip = inlineAtom({
   name: 'embedChip', attrs: { target: '', label: '' }, re: /^!\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/, start: /!\[\[/, fromMatch: parts,
-  render: (a) => `![[${link(a)}]]`, html: (a) => ['span', { 'data-target': a.target }, `↪ ${a.label || a.target}`],
+  render: (a) => `![[${link(a)}]]`, html: (a) => ['span', { 'data-target': a.target }, a.label || a.target],
 });
 
 export const Hashtag = inlineAtom({
@@ -108,7 +108,7 @@ export const Hashtag = inlineAtom({
 
 export const ReviewComment = inlineAtom({
   name: 'reviewComment', attrs: { text: '' }, re: /^%%(?!\s)([^%\n]*[^%\s])%%/, start: /%%/, fromMatch: (m) => ({ text: m[1] }),
-  render: (a) => `%%${a.text}%%`, html: (a) => ['span', { title: a.text }, `💬 ${a.text}`],
+  render: (a) => `%%${a.text}%%`, html: (a) => ['span', { title: a.text }, a.text],
 });
 
 /** `![[doc|label]]` alone on a line renders as a card. */
@@ -123,7 +123,7 @@ export const EmbedCard = Node.create({
     return [{ tag: 'div[data-embedcard]' }];
   },
   renderHTML({ node }) {
-    return ['div', { 'data-embedcard': '', class: 'embed-card', 'data-target': node.attrs.target }, `↪ ${node.attrs.label || node.attrs.target}`];
+    return ['div', { 'data-embedcard': '', class: 'embed-card', 'data-target': node.attrs.target }, node.attrs.label || node.attrs.target];
   },
   markdownTokenizer: {
     name: 'embedCard',

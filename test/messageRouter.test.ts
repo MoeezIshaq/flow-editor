@@ -11,6 +11,8 @@ const ctx = (text: string) => {
     openLink: async (t) => void calls.push('open:' + t),
     saveImage: async (n) => void calls.push('image:' + n),
     runCommand: async (c) => void calls.push('cmd:' + c),
+    previewLink: async () => {},
+    openAsText: async () => {},
   };
   return { c, calls };
 };

@@ -39,7 +39,7 @@ const withOverrides = (list: AnyExtension[], overrides: AnyExtension[] = []): An
   list.map((e) => overrides.find((o) => o.name === e.name) ?? e);
 
 const baseExtensions = (opts: OpenOptions): AnyExtension[] => [
-  StarterKit.configure({ underline: false, ...(opts.codeBlock ? { codeBlock: false } : {}) }),
+  StarterKit.configure({ underline: false, link: { openOnClick: false }, ...(opts.codeBlock ? { codeBlock: false } : {}) }),
   ...(opts.codeBlock ? [opts.codeBlock] : []),
   Table,
   TableRow,

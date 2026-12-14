@@ -90,7 +90,7 @@ export const FileCard = Node.create({
     return [{ tag: 'div[data-filecard]' }];
   },
   renderHTML({ node }) {
-    return ['div', { 'data-filecard': '', class: 'file-card', 'data-path': node.attrs.path }, `📄 ${node.attrs.name || node.attrs.path}`];
+    return ['div', { 'data-filecard': '', class: 'file-card', 'data-path': node.attrs.path }, node.attrs.name || node.attrs.path];
   },
   markdownTokenizer: {
     name: 'fileCard',

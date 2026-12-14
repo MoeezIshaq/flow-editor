@@ -18,7 +18,7 @@ export const RawInlineHtml = Node.create({
   },
   renderHTML({ node }) {
     const isComment = String(node.attrs.html).startsWith('<!--');
-    return ['span', { 'data-raw-html': node.attrs.html, class: isComment ? 'html-comment' : 'raw-html', title: node.attrs.html }, isComment ? '💬' : node.attrs.html];
+    return ['span', { 'data-raw-html': node.attrs.html, class: isComment ? 'html-comment' : 'raw-html', title: node.attrs.html }, isComment ? '' : node.attrs.html];
   },
   markdownTokenizer: {
     name: 'rawInlineHtml',

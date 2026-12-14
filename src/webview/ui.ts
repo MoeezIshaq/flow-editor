@@ -1,3 +1,5 @@
+import { icon } from '../shared/icons';
+
 /** Small DOM helpers for the toolbar: icon buttons and dropdown menus. */
 export type MenuItem = { label: string; run: () => void; hint?: string } | 'sep';
 
@@ -30,7 +32,7 @@ export function showMenu(anchor: HTMLElement, items: MenuItem[]): void {
 
 export function button(label: string, title: string, run: (b: HTMLButtonElement) => void, opts: { menu?: boolean; cls?: string } = {}): HTMLButtonElement {
   const b = document.createElement('button');
-  b.innerHTML = label + (opts.menu ? '<span class="caret">▾</span>' : '');
+  b.innerHTML = label + (opts.menu ? `<span class="caret">${icon('chevron', 10)}</span>` : '');
   b.title = title;
   b.className = `tb ${opts.menu ? 'has-menu' : ''} ${opts.cls ?? ''}`.trim();
   b.onmousedown = (ev) => ev.preventDefault();

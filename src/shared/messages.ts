@@ -1,7 +1,7 @@
 import type { FlowSettings } from './settingsRegistry';
 /** Typed host <-> webview contract. Never post raw strings; use these types. */
-export const WebviewToHost = { READY: 'READY', EDIT: 'EDIT', SOURCE_REQUEST: 'SOURCE_REQUEST', EXPORT_PAYLOAD: 'EXPORT_PAYLOAD', OPEN_LINK: 'OPEN_LINK', IMAGE_UPLOAD: 'IMAGE_UPLOAD', RUN_COMMAND: 'RUN_COMMAND' } as const;
-export const HostToWebview = { UPDATE: 'UPDATE', SAVED: 'SAVED', SETTINGS_UPDATE: 'SETTINGS_UPDATE', EXPORT_REQUEST: 'EXPORT_REQUEST', NOTES: 'NOTES', IMAGE_SAVED: 'IMAGE_SAVED' } as const;
+export const WebviewToHost = { READY: 'READY', EDIT: 'EDIT', SOURCE_REQUEST: 'SOURCE_REQUEST', EXPORT_PAYLOAD: 'EXPORT_PAYLOAD', OPEN_LINK: 'OPEN_LINK', IMAGE_UPLOAD: 'IMAGE_UPLOAD', RUN_COMMAND: 'RUN_COMMAND', PREVIEW_REQUEST: 'PREVIEW_REQUEST', OPEN_AS_TEXT: 'OPEN_AS_TEXT' } as const;
+export const HostToWebview = { UPDATE: 'UPDATE', SAVED: 'SAVED', SETTINGS_UPDATE: 'SETTINGS_UPDATE', EXPORT_REQUEST: 'EXPORT_REQUEST', NOTES: 'NOTES', IMAGE_SAVED: 'IMAGE_SAVED', PREVIEW: 'PREVIEW' } as const;
 
 export type ToHost =
   | { type: typeof WebviewToHost.READY }
@@ -10,6 +10,8 @@ export type ToHost =
   | { type: typeof WebviewToHost.OPEN_LINK; target: string }
   | { type: typeof WebviewToHost.IMAGE_UPLOAD; name: string; base64: string }
   | { type: typeof WebviewToHost.RUN_COMMAND; command: HostCommand }
+  | { type: typeof WebviewToHost.PREVIEW_REQUEST; target: string }
+  | { type: typeof WebviewToHost.OPEN_AS_TEXT; target: string }
   | { type: typeof WebviewToHost.EXPORT_PAYLOAD; format: ExportFormat; doc: unknown; diagrams: Record<string, string> };
 
 export type ToWebview =
@@ -18,6 +20,7 @@ export type ToWebview =
   | { type: typeof HostToWebview.SETTINGS_UPDATE; settings: FlowSettings }
   | { type: typeof HostToWebview.EXPORT_REQUEST; format: ExportFormat }
   | { type: typeof HostToWebview.NOTES; names: string[] }
+  | { type: typeof HostToWebview.PREVIEW; target: string; preview: LinkPreview }
   | { type: typeof HostToWebview.IMAGE_SAVED; src: string; alt: string; warning?: string };
 
 export type ExportFormat = 'html' | 'pdf' | 'docx';
@@ -31,3 +34,10 @@ export const HOST_COMMANDS: Record<HostCommand, string> = {
   searchNotes: 'flowEditor.searchNotes',
   startPresentation: 'flowEditor.startPresentation',
 };
+
+export type LinkPreview =
+  | { kind: 'markdown' | 'code'; path: string; text: string; truncated: boolean; language: string }
+  | { kind: 'other'; path: string }
+  | { kind: 'url'; url: string }
+  | { kind: 'missing'; target: string }
+  | { kind: 'blocked' };

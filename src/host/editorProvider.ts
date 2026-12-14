@@ -9,8 +9,9 @@ import { PREFIX } from '../shared/settingsRegistry';
 import { exportDocument } from './exporter';
 import { SHELL_HTML } from '../shared/shell';
 import { resolveLinkTarget } from '../core/links';
+import { previewKind, previewSnippet } from '../core/preview';
 import { isOversize, relativeMediaPath, resolveMediaDir, safeFileName, uniqueName } from '../core/media';
-import { HOST_COMMANDS, ExportFormat } from '../shared/messages';
+import { HOST_COMMANDS, ExportFormat, LinkPreview } from '../shared/messages';
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = 'flowEditor.markdown';
@@ -24,15 +25,42 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
 
   constructor(private readonly context: vscode.ExtensionContext, private readonly noteNames: () => string[] = () => [], private readonly backlinksOf: (rel: string) => string[] = () => []) {}
 
-  private async openLink(document: vscode.TextDocument, raw: string): Promise<void> {
+  private async resolve(document: vscode.TextDocument, raw: string) {
     const folder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri ?? vscode.Uri.joinPath(document.uri, '..');
     const rel = vscode.workspace.asRelativePath(document.uri, false).replace(/\\/g, '/');
     const all = this.noteNames().map((n) => `${n}.md`);
     const t = resolveLinkTarget(raw, rel, all);
+    if (t.kind !== 'file') return { t, uri: undefined as vscode.Uri | undefined };
+    const uri = vscode.Uri.joinPath(folder, t.path);
+    try { await vscode.workspace.fs.stat(uri); } catch { return { t: { kind: 'missing' as const, target: raw }, uri: undefined }; }
+    return { t, uri };
+  }
+
+  private async openLink(document: vscode.TextDocument, raw: string): Promise<void> {
+    const { t, uri } = await this.resolve(document, raw);
     if (t.kind === 'url') void vscode.env.openExternal(vscode.Uri.parse(t.url));
-    else if (t.kind === 'file') void vscode.commands.executeCommand('vscode.open', vscode.Uri.joinPath(folder, t.path));
+    else if (t.kind === 'file' && uri) void vscode.commands.executeCommand('vscode.open', uri);
     else if (t.kind === 'missing') void vscode.window.showWarningMessage(`Flow: link target not found: ${t.target}`);
     else if (t.kind === 'blocked') void vscode.window.showWarningMessage('Flow: this link type is blocked.');
+  }
+
+  /** Reads a bounded preview of a link target for the hover card. Never reads binary or huge files. */
+  private async previewLink(document: vscode.TextDocument, raw: string): Promise<LinkPreview> {
+    const { t, uri } = await this.resolve(document, raw);
+    if (t.kind === 'url') return { kind: 'url', url: t.url };
+    if (t.kind === 'missing') return { kind: 'missing', target: t.target };
+    if (t.kind !== 'file' || !uri) return { kind: 'blocked' };
+    const kind = previewKind(t.path);
+    if (kind === 'other') return { kind: 'other', path: t.path };
+    const bytes = await vscode.workspace.fs.readFile(uri);
+    if (bytes.length > 1_000_000 || bytes.subarray(0, 4096).includes(0)) return { kind: 'other', path: t.path };
+    const snip = previewSnippet(new TextDecoder().decode(bytes));
+    return { kind, path: t.path, text: snip.text, truncated: snip.truncated, language: t.path.split('.').pop()!.toLowerCase() };
+  }
+
+  private async openAsText(document: vscode.TextDocument, raw: string): Promise<void> {
+    const { uri } = await this.resolve(document, raw);
+    if (uri) await vscode.commands.executeCommand('vscode.openWith', uri, 'default');
   }
 
   async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
@@ -80,6 +108,12 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     };
 
     ctx.openLink = (target: string) => this.openLink(document, target);
+    ctx.openAsText = (target: string) => this.openAsText(document, target);
+    ctx.previewLink = async (target: string) => {
+      let preview: LinkPreview;
+      try { preview = await this.previewLink(document, target); } catch { preview = { kind: 'missing', target }; }
+      post({ type: HostToWebview.PREVIEW, target, preview });
+    };
     ctx.saveImage = async (name: string, base64: string) => {
       const settings = readSettings();
       const ws = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? vscode.Uri.joinPath(document.uri, '..').fsPath;

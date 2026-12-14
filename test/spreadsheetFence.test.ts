@@ -42,7 +42,7 @@ describe('link targets', () => {
 describe('router OPEN_LINK', () => {
   it('delegates to the host', async () => {
     const calls: string[] = [];
-    const c: HostContext = { getText: () => '', replaceText() {}, postUpdate() {}, exportDocument: async () => {}, openLink: async (t: string) => void calls.push(t), saveImage: async () => {} } as any;
+    const c: HostContext = { getText: () => '', replaceText() {}, postUpdate() {}, exportDocument: async () => {}, openLink: async (t: string) => void calls.push(t), saveImage: async () => {}, runCommand: async () => {} } as any;
     await route({ type: 'OPEN_LINK', target: './x.md' }, c);
     expect(calls).toEqual(['./x.md']);
   });

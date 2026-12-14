@@ -10,6 +10,7 @@ const ctx = (text: string) => {
     exportDocument: async (f) => void calls.push('export:' + f),
     openLink: async (t) => void calls.push('open:' + t),
     saveImage: async (n) => void calls.push('image:' + n),
+    runCommand: async (c) => void calls.push('cmd:' + c),
   };
   return { c, calls };
 };
@@ -32,5 +33,10 @@ describe('message router', () => {
     const { c, calls } = ctx('x');
     await route({ type: 'EXPORT_PAYLOAD', format: 'html', doc: {}, diagrams: {} }, c);
     expect(calls).toEqual(['export:html']);
+  });
+  it('RUN_COMMAND is forwarded to the host allow-list', async () => {
+    const { c, calls } = ctx('x');
+    await route({ type: 'RUN_COMMAND', command: 'save' }, c);
+    expect(calls).toEqual(['cmd:save']);
   });
 });

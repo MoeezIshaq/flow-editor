@@ -6,6 +6,7 @@ export interface HostContext {
   postUpdate(markdown: string): void;
   openLink(target: string): Promise<void>;
   saveImage(name: string, base64: string): Promise<void>;
+  runCommand(command: string): Promise<void>;
   exportDocument(format: ExportFormat, doc: unknown, diagrams: Record<string, string>): Promise<void>;
 }
 
@@ -18,6 +19,9 @@ export const handlers: Handlers = {
     await ctx.replaceText(m.markdown);
   },
   [WebviewToHost.SOURCE_REQUEST]: (_m, ctx) => ctx.postUpdate(ctx.getText()),
+  [WebviewToHost.RUN_COMMAND]: async (m, ctx) => {
+    await ctx.runCommand(m.command);
+  },
   [WebviewToHost.IMAGE_UPLOAD]: async (m, ctx) => {
     await ctx.saveImage(m.name, m.base64);
   },

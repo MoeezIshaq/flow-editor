@@ -1,10 +1,7 @@
 /** Boots the real webview entry against a fake VS Code API and checks the end-to-end message flow. */
 jest.mock('mermaid', () => ({ __esModule: true, default: { initialize: jest.fn(), render: jest.fn(async () => ({ svg: '<svg id="fake"></svg>' })) } }));
 
-const SHELL = `<div id="toolbar"></div>
-<div id="find"><input id="find-q"><input id="find-r"><button id="find-next"></button><button id="find-all"></button><span id="find-count"></span><button id="find-close"></button></div>
-<div id="linkbar"><input id="link-url"><button id="link-ok"></button><button id="link-remove"></button><button id="link-close"></button></div>
-<div id="layout"><nav id="outline"></nav><div id="editor"></div></div><div id="status"></div>`;
+import { SHELL_HTML as SHELL } from '../src/shared/shell';
 
 const MD = '---\ntitle: T\n---\n\n# Hello Flow\n\nSome text.\n\n> [!WARNING]\n> Careful.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```mermaid\ngraph TD; A-->B;\n```\n';
 
@@ -33,7 +30,7 @@ describe('webview smoke', () => {
     expect(html).toContain('mermaid-preview');
   });
   it('fills the status bar and outline', () => {
-    expect(document.getElementById('status')!.textContent).toMatch(/words/);
+    expect(document.getElementById('info')!.textContent).toMatch(/words • \d+ min read/);
     expect(document.getElementById('outline')!.textContent).toContain('Hello Flow');
   });
   it('applies settings to the body', () => {
@@ -64,8 +61,28 @@ describe('webview smoke', () => {
     expect(sent.find((m) => m.type === 'OPEN_LINK')).toEqual({ type: 'OPEN_LINK', target: '[[other]]' });
   });
 
-  it('has block action buttons in the toolbar', () => {
+  it('has the reference toolbar', () => {
     const titles = [...document.querySelectorAll('#toolbar button')].map((b) => (b as HTMLElement).title);
-    for (const t of ['Duplicate block', 'Move block up', 'Delete block', 'Clear formatting', 'Remove hard line breaks']) expect(titles).toContain(t);
+    for (const t of ['Save', 'Toggle source', 'Undo', 'Redo', 'Bold (⌘B)', 'Italic (⌘I)', 'Underline (⌘U)', 'Highlight', 'Text colour', 'Bullet list', 'Task list', 'Quote', 'Code block', 'Link (⌘K)', 'Table', 'Insert', 'More actions']) expect(titles).toContain(t);
+    expect(document.querySelector('#toolbar select')).toBeTruthy();
+  });
+
+  it('shows the Updated stamp, outline, properties and backlinks like the reference panel', async () => {
+    const stamp = new Date(2026, 11, 14, 10, 35).getTime();
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'UPDATE', markdown: MD, baseUri: 'x', updatedAt: stamp, backlinks: ['notes/other.md'] } }));
+    await flush();
+    expect(document.getElementById('info')!.textContent).toMatch(/^Updated: December 14, 2026 at 10:35 AM • \d+ words • \d+ min read$/);
+    expect(document.getElementById('outline')!.textContent).toContain('Hello Flow');
+    expect((document.querySelector('#props textarea') as HTMLTextAreaElement).value).toBe('title: T');
+    expect(document.getElementById('links')!.textContent).toContain('notes/other');
+    const tabs = [...document.querySelectorAll('#side-tabs button')].map((b) => (b as HTMLElement).title);
+    expect(tabs).toEqual(['Outline', 'Properties', 'Links', 'Graph', 'Comments', 'Issues']);
+  });
+
+  it('switches panes and closes the panel', () => {
+    (document.querySelectorAll('#side-tabs button')[5] as HTMLElement).click();
+    expect(document.querySelector('.pane.on')!.getAttribute('data-pane')).toBe('issues');
+    (document.getElementById('side-close') as HTMLElement).click();
+    expect(document.getElementById('side')!.classList.contains('closed')).toBe(true);
   });
 });

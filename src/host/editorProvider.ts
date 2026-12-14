@@ -7,9 +7,10 @@ import { EchoTracker } from './echoTracker';
 import { readSettings } from './extensionConfig';
 import { PREFIX } from '../shared/settingsRegistry';
 import { exportDocument } from './exporter';
+import { SHELL_HTML } from '../shared/shell';
 import { resolveLinkTarget } from '../core/links';
 import { isOversize, relativeMediaPath, resolveMediaDir, safeFileName, uniqueName } from '../core/media';
-import type { ExportFormat } from '../shared/messages';
+import { HOST_COMMANDS, ExportFormat } from '../shared/messages';
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = 'flowEditor.markdown';
@@ -21,7 +22,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     else this.active.post({ type: HostToWebview.EXPORT_REQUEST, format });
   }
 
-  constructor(private readonly context: vscode.ExtensionContext, private readonly noteNames: () => string[] = () => []) {}
+  constructor(private readonly context: vscode.ExtensionContext, private readonly noteNames: () => string[] = () => [], private readonly backlinksOf: (rel: string) => string[] = () => []) {}
 
   private async openLink(document: vscode.TextDocument, raw: string): Promise<void> {
     const folder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri ?? vscode.Uri.joinPath(document.uri, '..');
@@ -54,7 +55,13 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
       postUpdate: (markdown: string) => {
         post({ type: HostToWebview.SETTINGS_UPDATE, settings: readSettings() });
         post({ type: HostToWebview.NOTES, names: this.noteNames() });
-        post({ type: HostToWebview.UPDATE, markdown, baseUri: webview.asWebviewUri(docDir).toString() });
+        const rel = vscode.workspace.asRelativePath(document.uri, false).replace(/\\/g, '/');
+        void Promise.resolve(vscode.workspace.fs.stat(document.uri)).then((st) => st.mtime, () => Date.now()).then((updatedAt) =>
+          post({ type: HostToWebview.UPDATE, markdown, baseUri: webview.asWebviewUri(docDir).toString(), updatedAt, backlinks: this.backlinksOf(rel) }));
+      },
+      runCommand: async (command: string) => {
+        const id = (HOST_COMMANDS as Record<string, string>)[command];
+        if (id) await vscode.commands.executeCommand(id); // allow-listed commands only
       },
       replaceText: async (next: string) => {
         const old = document.getText();
@@ -124,9 +131,6 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} https: data:; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
 <link rel="stylesheet" href="${css}"></head>
-<body><div id="toolbar"></div>
-<div id="find"><input id="find-q" placeholder="Find"><input id="find-r" placeholder="Replace"><button id="find-next">Next</button><button id="find-all">Replace all</button><span id="find-count"></span><button id="find-close">✕</button></div>
-<div id="linkbar"><input id="link-url" placeholder="https://… or ./file.md#heading"><button id="link-ok">Apply</button><button id="link-remove">Remove</button><button id="link-close">✕</button></div>
-<div id="layout"><nav id="outline"></nav><div id="editor"></div></div><div id="status"></div><script nonce="${nonce}" src="${script}"></script></body></html>`;
+<body>${SHELL_HTML}<script nonce="${nonce}" src="${script}"></script></body></html>`;
   }
 }

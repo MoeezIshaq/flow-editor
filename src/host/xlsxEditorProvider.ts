@@ -20,7 +20,7 @@ export class XlsxEditorProvider implements vscode.CustomEditorProvider<XlsxDocum
   async openCustomDocument(uri: vscode.Uri, ctx: vscode.CustomDocumentOpenContext): Promise<XlsxDocument> {
     if (ctx.backupId) {
       const json = new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.parse(ctx.backupId)));
-      return new XlsxDocument(uri, JSON.parse(json));
+      try { return new XlsxDocument(uri, JSON.parse(json)); } catch { /* corrupt backup: fall back to the file on disk */ }
     }
     return new XlsxDocument(uri, await readWorkbook(await vscode.workspace.fs.readFile(uri)));
   }
@@ -52,7 +52,15 @@ export class XlsxEditorProvider implements vscode.CustomEditorProvider<XlsxDocum
   }
   private pushAll(doc: XlsxDocument): void { doc.panels.forEach((p) => this.push(doc, p)); }
 
+  private warned = false;
+  private async noteLossyOnce(): Promise<void> {
+    if (this.warned) return;
+    this.warned = true;
+    void vscode.window.showInformationMessage('Flow saves spreadsheet values only: cell formatting and formulas in the original file are not kept.');
+  }
+
   async saveCustomDocument(doc: XlsxDocument): Promise<void> {
+    await this.noteLossyOnce();
     await vscode.workspace.fs.writeFile(doc.uri, await writeWorkbook(doc.sheets));
   }
   async saveCustomDocumentAs(doc: XlsxDocument, dest: vscode.Uri): Promise<void> {

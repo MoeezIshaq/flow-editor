@@ -32,7 +32,8 @@ export async function readWorkbook(bytes: Uint8Array): Promise<Sheets> {
   });
 }
 
-const NUMERIC = /^-?(?:\d+|\d*\.\d+)$/;
+// Plain numbers only: no leading zeros (ids, zip codes) and at most 15 significant digits (exact in a double).
+const NUMERIC = /^-?(?:0|[1-9]\d{0,14})(?:\.\d{1,14})?$/;
 
 /** Writes values only: numeric-looking cells become numbers. Formatting and formulas of an existing file are not preserved. */
 export async function writeWorkbook(sheets: Sheets): Promise<Uint8Array> {

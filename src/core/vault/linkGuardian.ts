@@ -87,5 +87,7 @@ export function detectHeadingRenames(
   after: { text: string; slug: string }[],
 ): { oldSlug: string; newText: string }[] {
   if (before.length !== after.length) return [];
+  const oldSlugs = new Set(before.map((b) => b.slug));
+  if (before.some((b, i) => b.slug !== after[i].slug && oldSlugs.has(after[i].slug))) return []; // reordered or swapped: ambiguous
   return before.flatMap((b, i) => (b.slug !== after[i].slug ? [{ oldSlug: b.slug, newText: after[i].text }] : []));
 }

@@ -84,7 +84,7 @@ export const FileCard = Node.create({
   group: 'block',
   atom: true,
   addAttributes() {
-    return { name: { default: '' }, path: { default: '' }, form: { default: 'embed' } };
+    return { name: { default: '' }, path: { default: '' }, form: { default: 'embed' }, extra: { default: '' } };
   },
   parseHTML() {
     return [{ tag: 'div[data-filecard]' }];
@@ -101,15 +101,16 @@ export const FileCard = Node.create({
       if (fence) {
         const path = /^path:[ \t]*(.+?)[ \t]*$/m.exec(fence[1])?.[1];
         const name = /^name:[ \t]*(.+?)[ \t]*$/m.exec(fence[1])?.[1] ?? '';
-        return path ? ({ type: 'fileCard', raw: fence[0], name, path, form: 'fence' } as any) : undefined;
+        const extra = fence[1].split('\n').filter((l) => l.trim() && !/^(path|name):/.test(l)).join('\n');
+        return path && FILE.test(path) ? ({ type: 'fileCard', raw: fence[0], name, path, form: 'fence', extra } as any) : undefined;
       }
       const m = /^!\[([^\]\n]*)\]\(([^)\s]+)\)[ \t]*(?:\n|$)/.exec(src);
       return m && FILE.test(m[2]) ? ({ type: 'fileCard', raw: m[0], name: m[1], path: m[2], form: 'embed' } as any) : undefined;
     },
   },
-  parseMarkdown: (token: any, h: any) => h.createNode('fileCard', { name: token.name, path: token.path, form: token.form }),
+  parseMarkdown: (token: any, h: any) => h.createNode('fileCard', { name: token.name, path: token.path, form: token.form, extra: token.extra ?? '' }),
   renderMarkdown: (node: any) =>
     node.attrs.form === 'fence'
-      ? `\`\`\`spreadsheet\npath: ${node.attrs.path}\n${node.attrs.name ? `name: ${node.attrs.name}\n` : ''}\`\`\``
+      ? `\`\`\`spreadsheet\npath: ${node.attrs.path}\n${node.attrs.name ? `name: ${node.attrs.name}\n` : ''}${node.attrs.extra ? `${node.attrs.extra}\n` : ''}\`\`\``
       : `![${node.attrs.name}](${node.attrs.path})`,
 });

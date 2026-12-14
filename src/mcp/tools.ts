@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'fs';
 import { dump, load } from 'js-yaml';
 import { dirname, isAbsolute, relative, resolve, sep } from 'path';
 import { lintMarkdown } from '../core/lint';
@@ -17,11 +17,17 @@ export function createTools(ctx: ToolContext) {
   const graph = () => readJson<GraphJson>(resolve(ctx.storeDir, 'graph.json'));
   const bodies = () => readJson<{ documents: Record<string, { body: string }> }>(resolve(ctx.storeDir, 'search.json')).documents;
 
+  /** Resolves a vault-relative markdown path. Lexical and symlink-aware: nothing may resolve outside the vault root. */
   const safePath = (p: string): string => {
     const abs = resolve(ctx.root, p);
     const rel = relative(ctx.root, abs);
-    if (rel.startsWith('..') || isAbsolute(rel) || rel.split(sep).includes('..')) throw new Error(`Path is outside the vault: ${p}`);
+    if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) throw new Error(`Path is outside the vault: ${p}`);
     if (!/\.(md|markdown)$/i.test(p)) throw new Error('Only markdown (.md) files are allowed.');
+    const realRoot = realpathSync(ctx.root);
+    let probe = abs;
+    while (!existsSync(probe)) probe = dirname(probe); // deepest existing ancestor (the file itself if it exists)
+    const real = realpathSync(probe);
+    if (real !== realRoot && !real.startsWith(realRoot + sep)) throw new Error(`Path is outside the vault (symlink): ${p}`);
     return abs;
   };
 
@@ -96,15 +102,23 @@ export function createTools(ctx: ToolContext) {
     async flow_update_frontmatter(a: { path: string; set?: Record<string, unknown>; add_tags?: string[] }) {
       const abs = safePath(a.path);
       const text = readFileSync(abs, 'utf8');
-      const m = /^---\n([\s\S]*?)\n---[ \t]*\n?/.exec(text);
-      const props = (m ? (load(m[1]) as Record<string, unknown>) : null) ?? {};
+      const eol = text.includes('\r\n') ? '\r\n' : '\n';
+      const m = /^---\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/.exec(text);
+      let props: Record<string, unknown> = {};
+      if (m?.[1]) {
+        const y = load(m[1]);
+        if (y && typeof y === 'object' && !Array.isArray(y)) props = y as Record<string, unknown>;
+      }
       Object.assign(props, a.set ?? {});
       if (a.add_tags?.length) {
         const cur = Array.isArray(props.tags) ? props.tags.map(String) : props.tags ? [String(props.tags)] : [];
         props.tags = [...new Set([...cur, ...a.add_tags])];
       }
       const body = m ? text.slice(m[0].length) : text;
-      writeFileSync(abs, `---\n${dump(props).trimEnd()}\n---\n${m ? body : '\n' + body}`);
+      const out = `---\n${dump(props).trimEnd()}\n---\n${m ? '' : '\n'}${body}`.replace(/\r?\n/g, eol);
+      const tmp = `${abs}.${process.pid}.tmp`;
+      writeFileSync(tmp, out);
+      renameSync(tmp, abs); // atomic: a crash never leaves a half-written note
       return { path: a.path, properties: props };
     },
 

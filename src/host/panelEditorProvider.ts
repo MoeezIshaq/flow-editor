@@ -95,7 +95,8 @@ export class PdfEditorProvider implements vscode.CustomReadonlyEditorProvider {
     webview.html = panelHtml(webview, this.context.extensionUri);
     webview.onDidReceiveMessage(async (m: PanelToHost) => {
       if (m.type !== 'PANEL_READY') return;
-      const bytes = await vscode.workspace.fs.readFile(doc.uri);
+      let bytes: Uint8Array;
+      try { bytes = await vscode.workspace.fs.readFile(doc.uri); } catch (e) { return void vscode.window.showErrorMessage(`Flow: could not read ${basename(doc.uri.fsPath)}: ${e instanceof Error ? e.message : String(e)}`); }
       const msg: PanelToWebview = {
         type: 'PANEL_LOAD', kind: 'pdf', fileName: basename(doc.uri.fsPath), text: '',
         data: Buffer.from(bytes).toString('base64'),

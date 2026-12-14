@@ -2,7 +2,8 @@ import type { Editor } from '@tiptap/core';
 
 /** Index of the top-level block containing the cursor. */
 export function currentBlockIndex(editor: Editor): number {
-  return editor.state.selection.$from.index(0);
+  // A gap cursor after a trailing atom block reports index === childCount: clamp to the last block.
+  return Math.min(editor.state.selection.$from.index(0), editor.state.doc.childCount - 1);
 }
 
 function range(editor: Editor, index: number) {

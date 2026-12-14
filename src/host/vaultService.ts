@@ -185,6 +185,7 @@ export class VaultService implements vscode.Disposable {
   private async onSave(d: vscode.TextDocument): Promise<void> {
     if (!/\.(md|markdown)$/i.test(d.fileName) || !cfg().get('linkGuardian.headingRenameRepair', true)) return;
     const rel = this.rel(d.uri);
+    if (this.ignored(rel)) return;
     const old = this.notes.get(rel);
     const fresh = parseNote(rel, d.getText());
     this.notes.set(rel, fresh);

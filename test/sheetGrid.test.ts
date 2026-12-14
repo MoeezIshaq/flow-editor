@@ -76,3 +76,25 @@ describe('sheet formatting', () => {
     expect(td(0, 1).style.fontWeight).toBe('');
   });
 });
+
+describe('toolbar icons and tools', () => {
+  it('has paint format, clear formatting, number format, colours, borders and alignment, each with an svg icon and no emoji', () => {
+    document.body.innerHTML = '<div id="h"></div>';
+    mountSheet(document.getElementById('h')!, { sheets: [{ name: 'S', rows: [] }], editable: true, minCols: 3, minRows: 3 });
+    for (const l of ['Paint format', 'Clear formatting', 'Format as currency', 'Decrease decimal places', 'Increase decimal places', 'Number format', 'Text colour', 'Fill colour', 'Borders', 'Align left', 'Align bottom', 'Wrap text']) expect(document.querySelector(`.xl-toolbar [aria-label="${l}"]`)).toBeTruthy();
+    expect(document.querySelectorAll('.xl-toolbar svg').length).toBeGreaterThan(12);
+    expect(document.querySelector('.xl-toolbar')!.textContent).not.toMatch(/[←-⇿■-◿]/);
+  });
+  it('paint format copies a cell look to the next clicked cell; borders round trip through xlsx', async () => {
+    document.body.innerHTML = '<div id="h"></div>';
+    const changes: any[] = [];
+    mountSheet(document.getElementById('h')!, { sheets: [{ name: 'S', rows: [['a', 'b']], fmt: { '0,0': { b: 1, bd: 1 } } }], editable: true, minCols: 3, minRows: 3, onChange: (s) => changes.push(s) });
+    const md = (r: number, c: number) => td(r, c).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    md(0, 0);
+    (document.querySelector('[aria-label="Paint format"]') as HTMLElement).click();
+    md(0, 1);
+    expect(changes.pop()[0].fmt['0,1']).toEqual({ b: 1, bd: 1 });
+    const back = await readWorkbook(await writeWorkbook([{ name: 'S', rows: [['a']], fmt: { '0,0': { bd: 1 } } }]));
+    expect(back[0].fmt).toEqual({ '0,0': { bd: 1 } });
+  });
+});

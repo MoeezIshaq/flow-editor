@@ -27,7 +27,7 @@ describe('new files created by the Insert menu', () => {
     expect(f.fileName).toBe('spreadsheet.xlsx');
     const sheets = await readWorkbook(f.bytes);
     expect(sheets[0].name).toBe('Sheet1');
-    expect(sheets[0].rows[0]).toEqual(['Column A', 'Column B', 'Column C']);
+    expect(sheets[0].rows.flat().filter(Boolean)).toEqual([]); // a blank sheet, no placeholder data
   });
   it('never reuses an existing name', async () => {
     expect((await newFile('bpmn', new Set(['diagram.bpmn']))).fileName).toBe('diagram-1.bpmn');

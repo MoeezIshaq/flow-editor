@@ -15,7 +15,7 @@ export const EMPTY_BPMN = `<?xml version="1.0" encoding="UTF-8"?>
 export const OFK_STARTER = '%% ofk 1\narchitecture right\nClient [tech/react]\nAPI [aws/lambda]\nStore [gcp/pubsub]\nClient -> API : request\nAPI -> Store : publish\n';
 export const D2_STARTER = 'client -> api: request\napi -> database: query\n';
 export const DOT_STARTER = 'digraph G {\n  rankdir=LR;\n  client -> api -> database;\n}\n';
-export const STARTER_SHEETS: Sheets = [{ name: 'Sheet1', rows: [['Column A', 'Column B', 'Column C'], ['', '', ''], ['', '', '']] }];
+export const STARTER_SHEETS: Sheets = [{ name: 'Sheet1', rows: [] }];
 
 const EMPTY_SCENE = { type: 'excalidraw', version: 2, source: 'flow-editor', elements: [], appState: { viewBackgroundColor: '#ffffff' }, files: {} };
 const emptyDrawingSvg = () =>

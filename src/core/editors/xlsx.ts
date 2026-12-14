@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 
 /** Per-cell look, kept in the xlsx. Colours are #rrggbb; `nf` is an Excel number format such as `$#,##0.00`, `0.00%` or `0.0`. */
-export interface CellFmt { b?: 1; i?: 1; u?: 1; s?: 1; color?: string; fill?: string; h?: 'left' | 'center' | 'right'; v?: 'top' | 'middle' | 'bottom'; wrap?: 1; nf?: string; size?: number }
+export interface CellFmt { b?: 1; i?: 1; u?: 1; s?: 1; color?: string; fill?: string; h?: 'left' | 'center' | 'right'; v?: 'top' | 'middle' | 'bottom'; wrap?: 1; bd?: 1; nf?: string; size?: number }
 export type SheetFmt = Record<string, CellFmt>; // key "row,col", zero-based
 export type Sheets = { name: string; rows: string[][]; fmt?: SheetFmt }[];
 
@@ -29,6 +29,7 @@ function readFmt(c: ExcelJS.Cell): CellFmt | undefined {
   if (a?.horizontal === 'left' || a?.horizontal === 'center' || a?.horizontal === 'right') f.h = a.horizontal;
   if (a?.vertical === 'top' || a?.vertical === 'middle' || a?.vertical === 'bottom') f.v = a.vertical;
   if (a?.wrapText) f.wrap = 1;
+  const bd = c.border; if (bd?.top && bd.bottom && bd.left && bd.right) f.bd = 1;
   if (c.numFmt && c.numFmt !== 'General') f.nf = c.numFmt;
   return Object.keys(f).length ? f : undefined;
 }
@@ -37,6 +38,7 @@ function writeFmt(c: ExcelJS.Cell, f: CellFmt): void {
   if (f.b || f.i || f.u || f.s || f.color || f.size) c.font = { bold: !!f.b, italic: !!f.i, underline: !!f.u, strike: !!f.s, ...(f.color ? { color: { argb: argb(f.color) } } : {}), ...(f.size ? { size: f.size } : {}) };
   if (f.fill) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(f.fill) } };
   if (f.h || f.v || f.wrap) c.alignment = { horizontal: f.h, vertical: f.v, wrapText: !!f.wrap };
+  if (f.bd) { const e = { style: 'thin' as const }; c.border = { top: e, bottom: e, left: e, right: e }; }
   if (f.nf) c.numFmt = f.nf;
 }
 

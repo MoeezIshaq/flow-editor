@@ -25,6 +25,12 @@ export function stepDecimals(nf: string | undefined, by: 1 | -1): string {
 
 const SVG: Record<string, string> = {
   undo: '<path d="M5 4 2 7l3 3M2 7h7a4 4 0 0 1 0 8H6"/>', redo: '<path d="m11 4 3 3-3 3M14 7H7a4 4 0 0 0 0 8h3"/>',
+  paint: '<rect x="2.5" y="2" width="9" height="4" rx="1"/><path d="M11.5 4H14v4H8v2"/><rect x="7" y="10" width="2" height="4"/>',
+  clear: '<path d="M2 3h8M6 3v9M9.5 9.5l4 4M13.5 9.5l-4 4"/>',
+  decrease: '<path d="M5 2.5a2 2 0 0 0-2 2v2a2 2 0 0 0 4 0v-2a2 2 0 0 0-2-2zM13 9H8M10 7l-2 2 2 2"/><path d="M9.5 13.5h.01M13 13.5h.01" stroke-width="2"/>',
+  increase: '<path d="M5 2.5a2 2 0 0 0-2 2v2a2 2 0 0 0 4 0v-2a2 2 0 0 0-2-2zM9.5 5.5h.01" /><path d="M8 11h5M11 9l2 2-2 2"/><path d="M4 13h.01" stroke-width="2"/>',
+  fill: '<path d="M3 9 8 4l4.5 4.5-5 5zM2 15h12" /><path d="M13 10.5c.8 1 1.2 1.7 1.2 2.2a1.2 1.2 0 0 1-2.4 0c0-.5.4-1.2 1.2-2.2z"/>',
+  borders: '<rect x="2.5" y="2.5" width="11" height="11"/><path d="M8 2.5v11M2.5 8h11"/>',
   left: '<path d="M2 3h12M2 6h8M2 9h12M2 12h8"/>', center: '<path d="M2 3h12M4 6h8M2 9h12M4 12h8"/>', right: '<path d="M2 3h12M6 6h8M2 9h12M6 12h8"/>',
   top: '<path d="M2 2h12M8 14V5M5 8l3-3 3 3"/>', middle: '<path d="M2 8h12M8 2v4M5 4l3 3 3-3M8 14v-4M5 12l3-3 3 3"/>', bottom: '<path d="M2 14h12M8 2v9M5 8l3 3 3-3"/>',
   wrap: '<path d="M2 4h12M2 8h9a2.5 2.5 0 0 1 0 5H8M2 12h3M9.5 11l-1.5 2 1.5 2"/>',
@@ -76,6 +82,7 @@ export function mountSheet(host: HTMLElement, o: GridOpts): void {
     st.textAlign = f.h ?? (f.nf || /^-?\d+(\.\d+)?$/.test(value(r, c)) ? 'right' : '');
     st.verticalAlign = f.v ?? ''; st.fontSize = f.size ? `${f.size}px` : '';
     st.whiteSpace = f.wrap ? 'normal' : '';
+    st.boxShadow = f.bd ? 'inset 0 0 0 1px #000' : '';
   }
 
   const bounds = () => ({ r0: Math.min(ar, er), r1: Math.max(ar, er), c0: Math.min(ac, ec), c1: Math.max(ac, ec) });
@@ -179,9 +186,9 @@ export function mountSheet(host: HTMLElement, o: GridOpts): void {
     button(label, title, () => { const on = !activeFmt()[k]; applyFmt((f) => { if (on) f[k] = 1; else delete f[k]; }); }, { cls, pressed: () => !!activeFmt()[k] });
   const align = (k: 'h' | 'v', val: string, name: string) =>
     button('', `${name}`, () => { const on = activeFmt()[k] !== val; applyFmt((f) => { (f as Record<string, string | undefined>)[k] = on ? val : undefined; }); }, { html: icon(val), pressed: () => activeFmt()[k] === val });
-  const colour = (title: string, key: 'color' | 'fill', glyph: string) => {
+  const colour = (title: string, key: 'color' | 'fill', glyph: string, svg?: string) => {
     const wrap = node('span', 'xl-colour');
-    const b = button(glyph, title, () => input.click(), { cls: `xl-${key}` });
+    const b = button(glyph, title, () => input.click(), { cls: `xl-${key}`, html: svg ? icon(svg) : undefined });
     const input = node('input'); input.type = 'color'; input.value = key === 'color' ? '#000000' : '#ffff00'; input.setAttribute('aria-label', title); input.tabIndex = -1;
     input.oninput = () => { b.style.setProperty('--xl-swatch', input.value); applyFmt((f) => { f[key] = input.value; }); };
     wrap.append(b, input);
@@ -191,6 +198,7 @@ export function mountSheet(host: HTMLElement, o: GridOpts): void {
   const size = () => activeFmt().size ?? 11;
   const step = (by: number) => () => applyFmt((f) => { f.size = Math.max(6, Math.min(72, size() + by)); });
   tools.push({ el: fontSize, sync: () => { fontSize.textContent = String(size()); } });
+  let painter: CellFmt | null = null;
   const sep = () => node('span', 'xl-sep');
   function undo(from: string[], to: string[]): void {
     const snap = from.pop(); if (snap === undefined) return;
@@ -208,18 +216,20 @@ export function mountSheet(host: HTMLElement, o: GridOpts): void {
     toolbar.append(
       button('', 'Undo', () => undo(undoStack, redoStack), { html: icon('undo'), enabled: () => undoStack.length > 0 }),
       button('', 'Redo', () => undo(redoStack, undoStack), { html: icon('redo'), enabled: () => redoStack.length > 0 }),
-      button('T\u2093', 'Clear formatting', () => applyFmt((f) => { for (const k of Object.keys(f) as (keyof CellFmt)[]) delete f[k]; })),
+      sep(),
+      button('', 'Paint format', () => { painter = { ...activeFmt() }; }, { html: icon('paint'), pressed: () => !!painter }),
+      button('', 'Clear formatting', () => applyFmt((f) => { for (const k of Object.keys(f) as (keyof CellFmt)[]) delete f[k]; }), { html: icon('clear') }),
       sep(),
       button('$', 'Format as currency', () => applyFmt((f) => { f.nf = f.nf?.startsWith('$') ? undefined : '$#,##0.00'; }), { pressed: () => !!activeFmt().nf?.startsWith('$') }),
       button('%', 'Format as percent', () => applyFmt((f) => { f.nf = f.nf?.endsWith('%') ? undefined : '0.00%'; }), { pressed: () => !!activeFmt().nf?.endsWith('%') }),
-      button('.0', 'Decrease decimal places', () => applyFmt((f) => { f.nf = stepDecimals(f.nf, -1); }), { cls: 'xl-dec' }),
-      button('.00', 'Increase decimal places', () => applyFmt((f) => { f.nf = stepDecimals(f.nf, 1); }), { cls: 'xl-dec' }),
+      button('', 'Decrease decimal places', () => applyFmt((f) => { f.nf = stepDecimals(f.nf, -1); }), { html: icon('decrease') }),
+      button('', 'Increase decimal places', () => applyFmt((f) => { f.nf = stepDecimals(f.nf, 1); }), { html: icon('increase') }),
       numberFormat,
       sep(),
       button('−', 'Decrease font size', step(-1)), fontSize, button('+', 'Increase font size', step(1)),
       sep(),
       flag('b', 'B', 'Bold', 'xl-b'), flag('i', 'I', 'Italic', 'xl-i'), flag('u', 'U', 'Underline', 'xl-u'), flag('s', 'S', 'Strikethrough', 'xl-s'),
-      colour('Text colour', 'color', 'A'), colour('Fill colour', 'fill', '■'),
+      colour('Text colour', 'color', 'T'), colour('Fill colour', 'fill', '', 'fill'), button('', 'Borders', () => { const on = !activeFmt().bd; applyFmt((f) => { if (on) f.bd = 1; else delete f.bd; }); }, { html: icon('borders'), pressed: () => !!activeFmt().bd }),
       sep(),
       align('h', 'left', 'Align left'), align('h', 'center', 'Align centre'), align('h', 'right', 'Align right'),
       align('v', 'top', 'Align top'), align('v', 'middle', 'Align middle'), align('v', 'bottom', 'Align bottom'),
@@ -235,6 +245,7 @@ export function mountSheet(host: HTMLElement, o: GridOpts): void {
     if (editing === td) return;
     select(Number(td.dataset.r), Number(td.dataset.c), e.shiftKey);
     e.preventDefault();
+    if (painter) { const p = painter; painter = null; applyFmt((f) => { for (const k of Object.keys(f) as (keyof CellFmt)[]) delete f[k]; Object.assign(f, p); }); }
   });
   scroll.addEventListener('dblclick', (e) => { const td = (e.target as HTMLElement).closest('td') as HTMLElement | null; if (td) beginEdit(td); });
   scroll.addEventListener('keydown', (e) => {

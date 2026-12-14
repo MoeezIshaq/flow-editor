@@ -103,7 +103,8 @@ const RUNS: Record<string, Run> = {
   'open-as-text': () => post({ type: WebviewToHost.OPEN_AS_TEXT, target: '.' }),
   'copy-file-link': () => void navigator.clipboard.writeText(S.fileName).then(() => notify({ tone: 'success', message: 'Copied file name' })),
   present: () => hostCmd('startPresentation'), 'properties-toggle': () => hooks.toggleInspector(), find: () => hooks.openFind(), 'toggle-source': () => hooks.toggleSource(),
-  'show-in-graph': () => hostCmd('openGraph'), settings: () => hostCmd('openSettings'), about: () => hooks.openAbout(),
+  'show-in-graph': () => hostCmd('openGraph'), settings: () => hostCmd('openSettings'),
+  'toggle-dark-mode': () => { const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark'; document.body.dataset.theme = next; if (S.settings) S.settings.theme = next; hostCmd('toggleTheme'); }, about: () => hooks.openAbout(),
 };
 
 export function runCommand(id: string, anchor?: HTMLElement): void {

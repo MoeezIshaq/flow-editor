@@ -5,6 +5,7 @@ import type { SheetData } from '../shared/messages';
 import { notify } from './components/notify';
 import { ic } from './icons';
 import { requestSheet } from './remote';
+import { mountSheet } from './sheetGrid';
 import { el, post } from './state';
 
 const ICON: [RegExp, string, string][] = [
@@ -12,7 +13,6 @@ const ICON: [RegExp, string, string][] = [
   [/\.pdf$/i, 'file-pdf', 'Open PDF'], [/\.ofk$/i, 'circuit-board', 'Open OpenFlow canvas'], [/\.(html?)$/i, 'code', 'Open file'], [/\.(d2|dot|gv)$/i, 'symbol-structure', 'Open diagram'],
 ];
 const isSheet = (p: string) => /\.(xlsx|csv|tsv)$/i.test(p);
-const MAX_R = 6, MAX_C = 6;
 
 /** Card for a linked file. Spreadsheets show a live grid preview; double-click or Open launches the editor. */
 export const FileCardView = FileCard.extend({
@@ -49,14 +49,10 @@ export const FileCardView = FileCard.extend({
           return;
         }
         if (!data.rows.length || (data.rows.length === 1 && !data.rows[0].length)) { const e = el('div', 'ui-empty', 'This spreadsheet is empty.'); const o = el('button', 'ui-button ghost', 'Open empty'); o.onclick = open; e.appendChild(o); body.appendChild(e); return; }
-        const t = el('table', 'sheet-preview');
-        data.rows.slice(0, MAX_R).forEach((r, ri) => {
-          const tr = t.insertRow();
-          r.slice(0, MAX_C).forEach((c) => { const cell = ri === 0 ? document.createElement('th') : document.createElement('td'); cell.textContent = c; tr.appendChild(cell); });
-        });
-        body.appendChild(t);
-        const more = data.totalRows > MAX_R || data.rows[0].length > MAX_C;
-        body.appendChild(el('div', 'ui-hint', `${data.sheet} · ${data.totalRows} row${data.totalRows === 1 ? '' : 's'}${more ? ' · showing a preview' : ''}`));
+        const host = el('div', 'xl-embed');
+        body.appendChild(host);
+        mountSheet(host, { sheets: [{ name: data.sheet, rows: data.rows }], editable: false, minCols: 20, minRows: 18 });
+        if (data.truncated) body.appendChild(el('div', 'ui-hint', `Showing the first ${data.rows.length} of ${data.totalRows} rows`));
       };
       const load = async () => { if (!isSheet(path)) return; data = null; draw(); data = await requestSheet(path); draw(); };
       dom.append(head, body, tb);

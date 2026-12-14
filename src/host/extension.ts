@@ -52,6 +52,10 @@ export function activate(context: vscode.ExtensionContext): void {
       try { await vscode.workspace.fs.stat(uri); } catch { await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(`---\ntitle: ${name.trim()}\n---\n\n# ${name.trim()}\n\n`)); } // never overwrite
       await vscode.commands.executeCommand('vscode.openWith', uri, 'flowEditor.markdown');
     }),
+    vscode.commands.registerCommand('flowEditor.toggleTheme', async () => {
+      const cfg = vscode.workspace.getConfiguration('flowEditor');
+      await cfg.update('theme', cfg.get('theme') === 'dark' ? 'light' : 'dark', vscode.ConfigurationTarget.Global);
+    }),
     vscode.commands.registerCommand('flowEditor.openSettings', () => showSettings(context)),
     vscode.commands.registerCommand('flowEditor.rebuildIndex', async () => { await vault.rebuild(); void vscode.window.showInformationMessage('Flow: index rebuilt.'); }),
     vscode.commands.registerCommand('flowEditor.showStats', () => { const s = vault.stats(); void vscode.window.showInformationMessage(`Flow vault: ${s.notes} notes, ${s.tags} tags, ${s.broken} broken links, ${s.orphans} orphans.`); }),

@@ -57,8 +57,12 @@ describe('Insert menu: diagrams and spreadsheet', () => {
     expect(sent.filter((m) => m.type === 'SHEET_REQUEST').pop()).toEqual({ type: 'SHEET_REQUEST', path: 'plan/spreadsheet.xlsx' });
     msg({ type: 'SHEET_DATA', path: 'plan/spreadsheet.xlsx', data: { ok: true, sheet: 'Sheet1', rows: [['Column A', 'Column B', 'Column C'], ['1', '2', '3'], ['', '', '']], totalRows: 3, truncated: false } });
     await flush();
-    const cells = [...card.querySelectorAll('.sheet-preview th, .sheet-preview td')].map((c) => c.textContent);
-    expect(cells.slice(0, 6)).toEqual(['Column A', 'Column B', 'Column C', '1', '2', '3']);
+    const cols = [...card.querySelectorAll('.xl-col')].map((c) => c.textContent);
+    expect(cols.slice(0, 4)).toEqual(['A', 'B', 'C', 'D']);
+    expect([...card.querySelectorAll('.xl-row')].slice(0, 3).map((c) => c.textContent)).toEqual(['1', '2', '3']);
+    const cells = [...card.querySelectorAll('td')].filter((c) => c.textContent).map((c) => c.textContent);
+    expect(cells).toEqual(['Column A', 'Column B', 'Column C', '1', '2', '3']);
+    expect(card.querySelector('.xl-name')!.textContent).toBe('A1');
     expect(card.textContent).toContain('Sheet1');
     expect(card.querySelector('[aria-label="Open in spreadsheet panel"]')).toBeTruthy();
     expect(card.querySelector('[aria-label="Export as CSV"]')).toBeTruthy();
@@ -107,5 +111,18 @@ describe('Insert menu: diagrams and spreadsheet', () => {
     await flush(20);
     const previews = [...document.querySelectorAll('.mermaid-preview')].map((p) => p.innerHTML);
     expect(previews.some((h) => h.includes('flowchart LR'))).toBe(true);
+  });
+});
+
+describe('App menu dark mode', () => {
+  it('offers a Dark mode toggle in the three-dot menu that applies at once and asks the host to persist it', () => {
+    const sentNow: any[] = [];
+    (global as any).acquireVsCodeApi = () => ({ postMessage: (m: any) => sentNow.push(m) });
+    document.body.dataset.theme = 'light';
+    (document.querySelector('#toolbar [aria-label="App menu"]') as HTMLElement).click();
+    const item = [...document.querySelectorAll('.ui-menu-item')].find((i) => i.textContent?.includes('Dark mode')) as HTMLElement;
+    expect(item).toBeTruthy();
+    item.click();
+    expect(document.body.dataset.theme).toBe('dark');
   });
 });

@@ -1,7 +1,8 @@
+@import "./css/sheet.css";
 body { margin: 0; padding: 12px; font: 14px/1.5 var(--vscode-font-family, system-ui); color: var(--vscode-foreground); }
-.grid { border-collapse: collapse; }
-.grid td { border: 1px solid var(--vscode-panel-border); padding: 4px 8px; min-width: 80px; outline: none; }
-.grid td:focus { background: var(--vscode-editor-selectionBackground); }
+
+
+
 .diagram { max-width: 100%; background: #fff; }
 .error { color: #ef4444; white-space: pre-wrap; }
 
@@ -18,3 +19,4 @@ body.presenting { background: #2B2A28; color: #fff; padding: 0; min-height: 100v
 .ofk-split { display: grid; grid-template-columns: minmax(260px, 38%) 1fr; gap: 12px; height: calc(100vh - 24px); }
 #ofk-src { width: 100%; height: 100%; resize: none; padding: 10px; font: 13px/1.55 'IBM Plex Mono', ui-monospace, Menlo, monospace; background: var(--vscode-editor-background); color: var(--vscode-editor-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 6px; }
 #ofk-out { overflow: auto; background: #fff; border: 1px solid var(--vscode-panel-border); border-radius: 6px; padding: 12px; } #ofk-out.error { color: #c0392b; white-space: pre-wrap; font-family: monospace; }
+#root > .xl { height: calc(100vh - 24px); }

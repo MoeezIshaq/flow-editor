@@ -76,7 +76,7 @@ export function blockHandleEntries(): MenuEntry[] {
     entry('copy-block-link'), entry('block-properties'), { type: 'sep' }, entry('delete-block')];
 }
 
-export const appEntries = (): MenuEntry[] => [entry('show-in-graph'), entry('settings'), entry('about')];
+export const appEntries = (): MenuEntry[] => [entry('toggle-dark-mode', { radio: true, checked: document.body.dataset.theme === 'dark' }), { type: 'sep' }, entry('show-in-graph'), entry('settings'), entry('about')];
 
 export function contextEntries(spell?: { word: string; suggestions: string[]; replace: (w: string) => void; ignore: () => void; add: () => void }): MenuEntry[] {
   const ctx = inContext();

@@ -1,0 +1,25 @@
+/* Excel-style grid: fixed light "paper" palette, dark variant for dark themes */
+.xl { --xl-bg: #fff; --xl-fg: #1f1f1f; --xl-line: #d9d9d9; --xl-head: #f3f3f3; --xl-head-fg: #444; --xl-head-hl: #d3e6dc; --xl-accent: #217346; --xl-bar: #f7f7f7;
+  display: flex; flex-direction: column; background: var(--xl-bg); color: var(--xl-fg); border: 1px solid var(--xl-line); font: 13px/1.2 Calibri, 'Segoe UI', system-ui, sans-serif; min-height: 0; height: 100%; }
+[data-theme="dark"] .xl, body.vscode-dark .xl { --xl-bg: #1e1e1e; --xl-fg: #e6e6e6; --xl-line: #3d3d3d; --xl-head: #2b2b2b; --xl-head-fg: #bbb; --xl-head-hl: #1f4d36; --xl-bar: #252525; }
+.xl-formula { display: flex; align-items: center; background: var(--xl-bar); border-bottom: 1px solid var(--xl-line); height: 26px; flex: none; }
+.xl-name { width: 76px; padding: 0 8px; border-right: 1px solid var(--xl-line); line-height: 26px; }
+.xl-fx { padding: 0 10px; font-style: italic; color: #888; }
+.xl-input { flex: 1; border: 0; background: transparent; color: inherit; font: inherit; height: 24px; outline: none; }
+.xl-scroll { flex: 1; overflow: auto; min-height: 0; }
+.xl-grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.xl-grid th, .xl-grid td { border-right: 1px solid var(--xl-line); border-bottom: 1px solid var(--xl-line); height: 20px; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+.xl-grid td { width: 88px; min-width: 88px; max-width: 88px; outline: none; cursor: cell; background: var(--xl-bg); }
+.xl-grid th { background: var(--xl-head); color: var(--xl-head-fg); font-weight: 400; text-align: center; position: sticky; z-index: 1; user-select: none; }
+.xl-grid thead th { top: 0; height: 22px; } .xl-grid .xl-corner { left: 0; z-index: 2; width: 40px; min-width: 40px; }
+.xl-grid tbody th { left: 0; width: 40px; min-width: 40px; }
+.xl-grid th.xl-hl { background: var(--xl-head-hl); color: var(--xl-accent); font-weight: 600; }
+.xl-grid td.sel { outline: 2px solid var(--xl-accent); outline-offset: -2px; }
+.xl-grid td.editing { text-overflow: clip; overflow: visible; background: var(--xl-bg); cursor: text; }
+.xl-tabs { display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 6px; border-top: 1px solid var(--xl-line); background: var(--xl-bar); flex: none; }
+.xl-tabs button { border: 0; background: none; color: inherit; font: inherit; padding: 3px 12px; cursor: pointer; }
+.xl-tabs .xl-tab.on { background: var(--xl-bg); color: var(--xl-accent); font-weight: 600; box-shadow: inset 0 -2px 0 var(--xl-accent); }
+.xl-add { font-size: 16px; }
+.xl-hint { margin-left: auto; font-size: 11px; color: #888; }
+.xl-embed { height: 380px; }
+.file-card .xl-embed .xl-grid td { cursor: default; }

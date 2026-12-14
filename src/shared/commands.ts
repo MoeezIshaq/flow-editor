@@ -112,6 +112,7 @@ export const COMMANDS: Command[] = [
   c('find', 'Find and replace', 'View', 'search', 'context,more', { shortcut: 'Mod+F' }),
   c('toggle-source', 'Toggle source view', 'View', 'markdown', 'toolbar,more'),
   c('show-in-graph', 'Show in graph', 'App', 'graph', 'more'),
+  c('toggle-dark-mode', 'Dark mode', 'App', 'color-mode', 'more'),
   c('settings', 'Settings', 'App', 'settings-gear', 'more'),
   c('about', 'About', 'App', 'question', 'more'),
 ];

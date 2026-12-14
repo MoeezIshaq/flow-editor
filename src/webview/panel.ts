@@ -5,6 +5,7 @@ import BpmnModeler from 'bpmn-js/lib/Modeler';
 import { mountExcalidraw } from './excalidrawView';
 import ForceGraph3D from '3d-force-graph';
 import { mountPdf } from './pdfView';
+import { mountSheet } from './sheetGrid';
 import { openDocument } from '../core/document';
 import { renderHtml } from '../core/export/htmlRenderer';
 import { vegaLiteToSvg } from '../core/editors/vega';
@@ -20,68 +21,16 @@ const vscode = acquireVsCodeApi();
 const root = document.getElementById('root')!;
 const change = (text: string) => vscode.postMessage({ type: 'PANEL_CHANGE', text });
 
-function renderGrid(host: HTMLElement, rows: Sheet, onChange: () => void): void {
-  const width = Math.max(1, ...rows.map((r) => r.length));
-  host.innerHTML = '';
-  const table = document.createElement('table');
-  table.className = 'grid';
-  rows.forEach((r, ri) => {
-    const tr = table.insertRow();
-    for (let ci = 0; ci < width; ci++) {
-      const td = tr.insertCell();
-      td.contentEditable = 'true';
-      td.textContent = r[ci] ?? '';
-      td.oninput = () => {
-        while (rows[ri].length <= ci) rows[ri].push('');
-        rows[ri][ci] = td.textContent ?? '';
-        onChange();
-      };
-    }
-  });
-  host.append(table);
-}
-
 function xlsxView(text: string): void {
   const sheets: { name: string; rows: Sheet }[] = JSON.parse(text);
   root.innerHTML = '';
-  const tabs = document.createElement('div');
-  tabs.className = 'tabs';
-  const body = document.createElement('div');
-  root.append(tabs, body);
-  const show = (i: number) => {
-    [...tabs.children].forEach((t, k) => t.classList.toggle('on', k === i));
-    renderGrid(body, sheets[i].rows, () => change(JSON.stringify(sheets)));
-  };
-  sheets.forEach((s, i) => {
-    const b = document.createElement('button');
-    b.textContent = s.name;
-    b.onclick = () => show(i);
-    tabs.append(b);
-  });
-  show(0);
+  mountSheet(root, { sheets, editable: true, minCols: 26, minRows: 100, onChange: (s) => change(JSON.stringify(s)) });
 }
 
 function sheet(fileName: string, text: string): void {
   const sep = fileName.toLowerCase().endsWith('.tsv') ? '\t' : ',';
-  const rows: Sheet = parseTable(text, sep);
-  const width = Math.max(1, ...rows.map((r) => r.length));
   root.innerHTML = '';
-  const table = document.createElement('table');
-  table.className = 'grid';
-  rows.forEach((r, ri) => {
-    const tr = table.insertRow();
-    for (let ci = 0; ci < width; ci++) {
-      const td = tr.insertCell();
-      td.contentEditable = 'true';
-      td.textContent = r[ci] ?? '';
-      td.oninput = () => {
-        rows[ri][ci] = td.textContent ?? '';
-        while (rows[ri].length <= ci) rows[ri].push('');
-        change(serializeTable(rows, sep));
-      };
-    }
-  });
-  root.append(table);
+  mountSheet(root, { sheets: [{ name: fileName, rows: parseTable(text, sep) }], editable: true, minCols: 26, minRows: 100, onChange: (s) => change(serializeTable(s[0].rows, sep)) });
 }
 
 function outlineView(text: string): void {

@@ -35,11 +35,12 @@ export type ToWebview =
 export type ExportFormat = 'html' | 'pdf' | 'docx';
 
 /** The only host commands a webview may trigger. */
-export type HostCommand = 'save' | 'saveToGit' | 'openGraph' | 'showBrokenLinks' | 'searchNotes' | 'startPresentation' | 'openSettings';
+export type HostCommand = 'save' | 'saveToGit' | 'openGraph' | 'showBrokenLinks' | 'searchNotes' | 'startPresentation' | 'openSettings' | 'toggleTheme';
 export const HOST_COMMANDS: Record<HostCommand, string> = {
   save: 'workbench.action.files.save',
   saveToGit: 'flowEditor.saveToGit',
   openSettings: 'flowEditor.openSettings',
+  toggleTheme: 'flowEditor.toggleTheme',
   openGraph: 'flowEditor.openGraph',
   showBrokenLinks: 'flowEditor.showBrokenLinks',
   searchNotes: 'flowEditor.searchNotes',

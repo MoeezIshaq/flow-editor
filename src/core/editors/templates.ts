@@ -31,8 +31,20 @@ function unique(name: string, taken: Set<string>): string {
   for (let i = 1; ; i++) if (!taken.has(`${stem}-${i}${ext}`)) return `${stem}-${i}${ext}`;
 }
 
-export async function newFile(kind: NewFileKind, taken: Set<string>): Promise<{ fileName: string; bytes: Uint8Array }> {
-  const fileName = unique(BASE[kind], taken);
+export const DEFAULT_NAMES = BASE;
+
+/** Keeps only a bare file name with the kind's extension; empty or unusable input falls back to the default. */
+export function cleanName(kind: NewFileKind, raw?: string): string {
+  const def = BASE[kind];
+  const ext = def.slice(def.indexOf('.'));
+  let n = (raw ?? '').trim().split(/[\\/]/).pop()!.replace(/^\.+/, '');
+  if (!n) return def;
+  if (!n.toLowerCase().endsWith(ext)) n = n.replace(/\.[^.]*$/, '') + ext;
+  return n === ext ? def : n;
+}
+
+export async function newFile(kind: NewFileKind, taken: Set<string>, name?: string): Promise<{ fileName: string; bytes: Uint8Array }> {
+  const fileName = unique(cleanName(kind, name), taken);
   const text = (s: string) => new TextEncoder().encode(s);
   switch (kind) {
     case 'drawing': return { fileName, bytes: text(emptyDrawingSvg()) };

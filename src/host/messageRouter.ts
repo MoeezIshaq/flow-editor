@@ -9,7 +9,7 @@ export interface HostContext {
   runCommand(command: string): Promise<void>;
   previewLink(target: string): Promise<void>;
   stats(words: number, readingMinutes: number): void;
-  createFile(kind: import('../core/editors/templates').NewFileKind): Promise<void>;
+  createFile(kind: import('../core/editors/templates').NewFileKind, name?: string): Promise<void>;
   renderDiagram(id: number, lang: string, source: string): Promise<void>;
   sheetData(path: string): Promise<void>;
   openAsText(target: string): Promise<void>;
@@ -26,7 +26,7 @@ export const handlers: Handlers = {
   },
   [WebviewToHost.SOURCE_REQUEST]: (_m, ctx) => ctx.postUpdate(ctx.getText()),
   [WebviewToHost.CREATE_FILE]: async (m, ctx) => {
-    await ctx.createFile(m.kind);
+    await ctx.createFile(m.kind, m.name);
   },
   [WebviewToHost.RENDER_DIAGRAM]: async (m, ctx) => {
     await ctx.renderDiagram(m.id, m.lang, m.source);

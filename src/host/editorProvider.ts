@@ -17,6 +17,8 @@ import { previewKind, previewSnippet } from '../core/preview';
 import { isOversize, relativeMediaPath, resolveMediaDir, safeFileName, uniqueName } from '../core/media';
 import { HOST_COMMANDS, ExportFormat, LinkPreview, SheetData } from '../shared/messages';
 
+const EDITOR_FOR = { spreadsheet: 'flowEditor.xlsx', drawing: 'flowEditor.excalidraw', bpmn: 'flowEditor.bpmn', openflow: 'flowEditor.ofk' } as const;
+
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = 'flowEditor.markdown';
   private readonly writing = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 49);
@@ -116,19 +118,19 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     };
 
     ctx.stats = (words: number, readingMinutes: number) => { writing.text = `$(pencil) ${words} words \u00b7 ${readingMinutes} min`; writing.tooltip = 'Writing: word count and reading time'; writing.show(); };
-    ctx.createFile = async (kind: import('../core/editors/templates').NewFileKind) => {
+    ctx.createFile = async (kind: import('../core/editors/templates').NewFileKind, name?: string) => {
       try {
         const settings = readSettings();
         const ws = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? vscode.Uri.joinPath(document.uri, '..').fsPath;
         const dir = vscode.Uri.file(resolveMediaDir({ mode: settings.mediaPathBase as any, docPath: document.uri.fsPath, workspace: ws, mediaPath: settings.mediaPath }));
         await vscode.workspace.fs.createDirectory(dir);
         const taken = new Set((await vscode.workspace.fs.readDirectory(dir)).map(([n]) => n));
-        const f = await newFile(kind, taken);
+        const f = await newFile(kind, taken, name);
         const uri = vscode.Uri.joinPath(dir, f.fileName);
         await vscode.workspace.fs.writeFile(uri, f.bytes);
         const rel = relativeMediaPath(document.uri.fsPath, uri.fsPath).replace(/\\/g, '/');
         post({ type: HostToWebview.FILE_CREATED, kind, path: rel, name: f.fileName.replace(/\.[^.]+(\.svg)?$/, '') });
-        await vscode.commands.executeCommand('vscode.open', uri); // opens its editor immediately
+        await vscode.commands.executeCommand('vscode.openWith', uri, EDITOR_FOR[kind], { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false });
       } catch (e) {
         void vscode.window.showErrorMessage(`Flow Editor: could not create the file. ${e instanceof Error ? e.message : String(e)}`);
       }

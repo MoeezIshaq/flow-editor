@@ -68,3 +68,14 @@ describe('OpenFlow (OFK) to Mermaid, so OFK diagrams render', () => {
     expect(out.split('\n').length).toBe(4); // header, two nodes, one edge
   });
 });
+
+import { cleanName } from '../src/core/editors/templates';
+describe('cleanName', () => {
+  it('adds the extension, strips paths and falls back to the default', () => {
+    expect(cleanName('spreadsheet', 'budget')).toBe('budget.xlsx');
+    expect(cleanName('spreadsheet', '../../etc/budget.xlsx')).toBe('budget.xlsx');
+    expect(cleanName('spreadsheet', '  ')).toBe('spreadsheet.xlsx');
+    expect(cleanName('drawing', 'sketch')).toBe('sketch.excalidraw.svg');
+    expect(cleanName('bpmn', 'flow.xml')).toBe('flow.bpmn');
+  });
+});

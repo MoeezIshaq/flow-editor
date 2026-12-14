@@ -15,7 +15,7 @@ import { $, editor, post, S } from './state';
 export const hooks = {
   openFind: () => {}, toggleSource: () => {}, toggleInspector: () => {}, openLinkDialog: (_mode?: 'url' | 'file' | 'heading') => {},
   openEmoji: (_at?: HTMLElement) => {}, openTableSize: () => {}, exportDoc: (_f: 'html' | 'pdf' | 'docx') => {}, load: (_md: string) => {},
-  openAbout: () => {}, pickImage: () => {}, editImageAlt: () => {},
+  openAbout: () => {}, openNewFile: (_k: import('../core/editors/templates').NewFileKind) => {}, pickImage: () => {}, editImageAlt: () => {},
 };
 
 const hostCmd = (command: HostCommand) => post({ type: WebviewToHost.RUN_COMMAND, command });
@@ -61,10 +61,10 @@ const RUNS: Record<string, Run> = {
   'insert-mermaid': () => insertSlash('Mermaid diagram'), 'insert-vega-lite': () => insertSlash('Vega-Lite chart'),
   table: (a) => (a ? openTablePicker(a, (cols, rows) => editor().chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run(), () => hooks.openTableSize())
     : void editor().chain().focus().insertTable({ rows: 2, cols: 3, withHeaderRow: true }).run()),
-  'insert-spreadsheet': () => post({ type: WebviewToHost.CREATE_FILE, kind: 'spreadsheet' }),
-  'insert-drawing': () => post({ type: WebviewToHost.CREATE_FILE, kind: 'drawing' }),
-  'insert-bpmn': () => post({ type: WebviewToHost.CREATE_FILE, kind: 'bpmn' }),
-  'insert-openflow-canvas': () => post({ type: WebviewToHost.CREATE_FILE, kind: 'openflow' }),
+  'insert-spreadsheet': () => hooks.openNewFile('spreadsheet'),
+  'insert-drawing': () => hooks.openNewFile('drawing'),
+  'insert-bpmn': () => hooks.openNewFile('bpmn'),
+  'insert-openflow-canvas': () => hooks.openNewFile('openflow'),
   'insert-openflow-diagram': () => insertFence('ofk', OFK_STARTER),
   'insert-d2': () => insertFence('d2', D2_STARTER),
   'insert-dot': () => insertFence('dot', DOT_STARTER),

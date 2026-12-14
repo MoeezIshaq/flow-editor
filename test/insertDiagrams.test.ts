@@ -31,10 +31,16 @@ describe('Insert menu: diagrams and spreadsheet', () => {
     expect(diag).toEqual(['Insert Mermaid diagram', 'Insert drawing', 'Insert BPMN diagram', 'Insert OpenFlow diagram', 'Insert OpenFlow canvas', 'Insert D2 diagram', 'Insert dot diagram', 'Insert Vega-Lite chart']);
   });
 
-  it.each([['Insert drawing', 'drawing'], ['Insert BPMN diagram', 'bpmn'], ['Insert OpenFlow canvas', 'openflow'], ['Insert spreadsheet', 'spreadsheet']])('%s asks the host to create a real %s file', (label, kind) => {
+  it.each([['Insert drawing', 'drawing'], ['Insert BPMN diagram', 'bpmn'], ['Insert OpenFlow canvas', 'openflow'], ['Insert spreadsheet', 'spreadsheet']])('%s asks for a file name, then asks the host to create that %s file', (label, kind) => {
     openInsert();
     clickEntry(label);
-    expect(sent.pop()).toEqual({ type: 'CREATE_FILE', kind });
+    const dlg = document.querySelector('dialog.ui-dialog') as HTMLElement;
+    expect(dlg.textContent).toContain('File name');
+    const input = dlg.querySelector('input') as HTMLInputElement;
+    input.value = 'my-file';
+    (dlg.querySelector('.ui-button.primary') as HTMLElement).click();
+    expect(sent.pop()).toEqual({ type: 'CREATE_FILE', kind, name: 'my-file' });
+    expect(document.querySelector('dialog.ui-dialog')).toBeNull();
   });
 
   it('inserts a drawing as a linked file card once the host created the file', () => {

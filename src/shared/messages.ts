@@ -13,7 +13,7 @@ export type ToHost =
   | { type: typeof WebviewToHost.RUN_COMMAND; command: HostCommand }
   | { type: typeof WebviewToHost.PREVIEW_REQUEST; target: string }
   | { type: typeof WebviewToHost.STATS; words: number; readingMinutes: number }
-  | { type: typeof WebviewToHost.CREATE_FILE; kind: NewFileKind }
+  | { type: typeof WebviewToHost.CREATE_FILE; kind: NewFileKind; name?: string }
   | { type: typeof WebviewToHost.RENDER_DIAGRAM; id: number; lang: string; source: string }
   | { type: typeof WebviewToHost.SHEET_REQUEST; path: string }
   | { type: typeof WebviewToHost.OPEN_AS_TEXT; target: string }

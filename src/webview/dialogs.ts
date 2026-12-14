@@ -1,6 +1,9 @@
 import { openDialog, field, input } from './components/dialog';
+import { DEFAULT_NAMES } from '../core/editors/templates';
+import type { NewFileKind } from '../core/editors/templates';
+import { WebviewToHost } from '../shared/messages';
 import { Combobox } from './components/combobox';
-import { editor, el, S } from './state';
+import { editor, el, post, S } from './state';
 import { suggestNotes } from '../core/vault/suggest';
 import { notify } from './components/notify';
 import { hooks } from './commandRuns';
@@ -114,3 +117,18 @@ hooks.openLinkDialog = openLinkDialog;
 hooks.openTableSize = openTableSizeDialog;
 hooks.editImageAlt = openImageAltDialog;
 hooks.openAbout = openAboutDialog;
+hooks.openNewFile = openNewFileDialog;
+
+const NEW_FILE_TEXT = { spreadsheet: ['Save spreadsheet to a file', 'Save to file'], drawing: ['Save drawing to a file', 'Save to file'], bpmn: ['Save BPMN diagram to a file', 'Save to file'], openflow: ['Save OpenFlow canvas to a file', 'Save to file'] } as const;
+
+/** Asks for a file name, then has the host create and open the file. The host adds the extension and avoids clashes. */
+export function openNewFileDialog(kind: NewFileKind): void {
+  const name = input(DEFAULT_NAMES[kind]);
+  const dlg = openDialog({
+    title: NEW_FILE_TEXT[kind][0], size: 'sm',
+    body: (r) => r.appendChild(field('File name', name, 'Saved with this document\u2019s media files')),
+    primary: { label: NEW_FILE_TEXT[kind][1], run: () => { if (!name.value.trim()) return false; post({ type: WebviewToHost.CREATE_FILE, kind, name: name.value }); } },
+  });
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter') (dlg.el.querySelector('.ui-button.primary') as HTMLElement).click(); });
+  name.select();
+}

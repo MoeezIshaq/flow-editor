@@ -22,7 +22,7 @@ export function openDialog(spec: DialogSpec): OpenDialog {
   const body = el('div', 'ui-dialog-body');
   spec.body(body);
   const foot = el('div', 'ui-dialog-footer');
-  const close = () => { d.close(); d.remove(); };
+  const close = () => { if (typeof d.close === 'function') d.close(); d.remove(); };
   const btn = (b: DialogButton, cls: string) => {
     const e = el('button', `ui-button ${cls}`, b.label);
     e.disabled = !!b.disabled;

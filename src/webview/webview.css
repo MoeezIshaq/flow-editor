@@ -50,3 +50,4 @@ pre[data-frontmatter] { opacity: .75; border-left: 3px solid var(--vscode-panel-
 .embedChip { background: var(--vscode-editorWidget-background); border-radius: 10px; padding: 0 8px; }
 .hashtag { color: #8b5cf6; }
 .reviewComment { background: #fde68a88; border-radius: 3px; padding: 0 4px; }
+.misspelled { text-decoration: underline wavy #ef4444; text-underline-offset: 3px; }

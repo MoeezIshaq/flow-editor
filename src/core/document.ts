@@ -27,9 +27,11 @@ export interface OpenOptions {
   codeBlock?: AnyExtension;
   /** Replace core extensions by name (the webview adds node views this way). */
   overrides?: AnyExtension[];
+  /** Additional extensions (the webview adds spell check this way). */
+  extra?: AnyExtension[];
 }
 
-export const makeExtensions = (opts: OpenOptions = {}): AnyExtension[] => withOverrides(baseExtensions(opts), opts.overrides);
+export const makeExtensions = (opts: OpenOptions = {}): AnyExtension[] => [...withOverrides(baseExtensions(opts), opts.overrides), ...(opts.extra ?? [])];
 
 const withOverrides = (list: AnyExtension[], overrides: AnyExtension[] = []): AnyExtension[] =>
   list.map((e) => overrides.find((o) => o.name === e.name) ?? e);

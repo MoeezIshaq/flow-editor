@@ -11,7 +11,8 @@
   "scripts": {
     "test": "jest",
     "build": "node esbuild.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "generate:settings": "node --experimental-strip-types scripts/generate-settings.ts"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
@@ -50,6 +51,64 @@
         ],
         "priority": "default"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Flow Editor",
+      "properties": {
+        "flowEditor.theme": {
+          "type": "string",
+          "default": "light",
+          "enum": [
+            "light",
+            "dark"
+          ],
+          "description": "Editor colour mode, independent of the VS Code theme."
+        },
+        "flowEditor.themeFamily": {
+          "type": "string",
+          "default": "flow",
+          "enum": [
+            "flow",
+            "github",
+            "catppuccin",
+            "rose-pine",
+            "tokyo-night",
+            "solarized",
+            "sepia",
+            "rosewood"
+          ],
+          "description": "Theme family."
+        },
+        "flowEditor.editorZoomLevel": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0.7,
+          "maximum": 1.5,
+          "description": "Editor zoom."
+        },
+        "flowEditor.editorWidth": {
+          "type": "number",
+          "default": 1920,
+          "minimum": 600,
+          "maximum": 2560,
+          "description": "Maximum editor content width in px."
+        },
+        "flowEditor.showSelectionToolbar": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show a floating toolbar over selected text."
+        },
+        "flowEditor.codeBlockWrap": {
+          "type": "boolean",
+          "default": true,
+          "description": "Wrap long lines in code blocks."
+        },
+        "flowEditor.preserveHtmlComments": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep HTML comments when saving."
+        }
+      }
+    }
   }
 }

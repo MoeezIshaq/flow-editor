@@ -1,5 +1,6 @@
 import { openDocument, DocumentSession } from '../core/document';
 import { HostToWebview, ToHost, ToWebview, WebviewToHost } from '../shared/messages';
+import type { FlowSettings } from '../shared/settingsRegistry';
 
 declare function acquireVsCodeApi(): { postMessage(m: ToHost): void };
 const vscode = acquireVsCodeApi();
@@ -8,6 +9,7 @@ const post = (m: ToHost) => vscode.postMessage(m);
 let session: DocumentSession | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastSent: string | undefined;
+let sourceMode = false;
 
 function load(markdown: string): void {
   session?.editor.destroy();
@@ -33,7 +35,7 @@ function renderToolbar(): void {
     ['I', 'Italic', () => chain().toggleItalic().run()],
     ['U', 'Underline', () => chain().toggleUnderline().run()],
     ['S', 'Strikethrough', () => chain().toggleStrike().run()],
-    ['</>', 'Inline code', () => chain().toggleCode().run()],
+    ['`', 'Inline code', () => chain().toggleCode().run()],
     ['H1', 'Heading 1', () => chain().toggleHeading({ level: 1 }).run()],
     ['H2', 'Heading 2', () => chain().toggleHeading({ level: 2 }).run()],
     ['H3', 'Heading 3', () => chain().toggleHeading({ level: 3 }).run()],
@@ -44,6 +46,7 @@ function renderToolbar(): void {
     ['{ }', 'Code block', () => chain().toggleCodeBlock().run()],
     ['―', 'Divider', () => chain().setHorizontalRule().run()],
     ['▦', 'Table', () => chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()],
+    ['</>', 'Toggle source', () => toggleSource()],
     ['↶', 'Undo', () => chain().undo().run()],
     ['↷', 'Redo', () => chain().redo().run()],
   ];
@@ -59,7 +62,42 @@ function renderToolbar(): void {
   }
 }
 
+function applySettings(s: FlowSettings): void {
+  const b = document.body;
+  b.className = `${s.theme} theme-${s.themeFamily}`;
+  b.style.setProperty('--flow-zoom', String(s.editorZoomLevel));
+  b.style.setProperty('--flow-width', `${s.editorWidth}px`);
+  b.classList.toggle('code-wrap', s.codeBlockWrap);
+}
+
+function toggleSource(): void {
+  const host = document.getElementById('editor')!;
+  if (!sourceMode) {
+    const text = session ? session.serialize() : '';
+    sourceMode = true;
+    host.innerHTML = '';
+    const ta = document.createElement('textarea');
+    ta.id = 'source';
+    ta.value = text;
+    ta.oninput = () => {
+      lastSent = ta.value;
+      post({ type: WebviewToHost.EDIT, markdown: ta.value });
+    };
+    host.appendChild(ta);
+    ta.focus();
+  } else {
+    const text = (document.getElementById('source') as HTMLTextAreaElement).value;
+    sourceMode = false;
+    load(text);
+  }
+}
+
 window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
-  if (ev.data.type === HostToWebview.UPDATE && ev.data.markdown !== lastSent) load(ev.data.markdown);
+  const m = ev.data;
+  if (m.type === HostToWebview.SETTINGS_UPDATE) applySettings(m.settings);
+  else if (m.type === HostToWebview.UPDATE && m.markdown !== lastSent) {
+    if (sourceMode) (document.getElementById('source') as HTMLTextAreaElement).value = m.markdown;
+    else load(m.markdown);
+  }
 });
 post({ type: WebviewToHost.READY });

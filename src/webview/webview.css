@@ -21,3 +21,6 @@ body { margin: 0; font: 16px/1.6 var(--vscode-font-family, Inter, system-ui, san
 body.dark #editor, body.light #editor { }
 body { font-size: calc(16px * var(--flow-zoom, 1)); }
 #editor { max-width: var(--flow-width, 960px); }
+#source { width: 100%; min-height: 70vh; box-sizing: border-box; font: 14px/1.5 var(--vscode-editor-font-family, monospace); background: var(--vscode-editor-background); color: inherit; border: 1px solid var(--vscode-panel-border); padding: 12px; }
+.code-wrap .ProseMirror pre { white-space: pre-wrap; }
+body.dark { --vscode-editor-background: #1e1e2e; color: #e5e7eb; }

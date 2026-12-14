@@ -3,6 +3,8 @@ import { randomBytes } from 'crypto';
 import { HostToWebview, ToHost, ToWebview } from '../shared/messages';
 import { route } from './messageRouter';
 import { minimalEdit } from './minimalEdit';
+import { readSettings } from './extensionConfig';
+import { PREFIX } from '../shared/settingsRegistry';
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = 'flowEditor.markdown';
@@ -19,7 +21,10 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
 
     const ctx = {
       getText: () => document.getText(),
-      postUpdate: (markdown: string) => post({ type: HostToWebview.UPDATE, markdown }),
+      postUpdate: (markdown: string) => {
+        post({ type: HostToWebview.SETTINGS_UPDATE, settings: readSettings() });
+        post({ type: HostToWebview.UPDATE, markdown });
+      },
       replaceText: async (next: string) => {
         const old = document.getText();
         const toLf = document.eol === vscode.EndOfLine.CRLF ? (t: string) => t.replace(/\r?\n/g, '\r\n') : (t: string) => t;
@@ -38,6 +43,9 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
         if (e.document.uri.toString() !== document.uri.toString()) return;
         if (document.getText() === lastFromWebview || document.getText().replace(/\r\n/g, '\n') === lastFromWebview) return;
         ctx.postUpdate(document.getText());
+      }),
+      vscode.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration(PREFIX)) post({ type: HostToWebview.SETTINGS_UPDATE, settings: readSettings() });
       }),
       vscode.workspace.onDidSaveTextDocument((d) => {
         if (d.uri.toString() === document.uri.toString()) post({ type: HostToWebview.SAVED });

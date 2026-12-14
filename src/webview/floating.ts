@@ -43,17 +43,23 @@ document.body.appendChild(handle);
 const gap = el('div', 'block-gap');
 document.body.appendChild(gap);
 let hover: HTMLElement | null = null;
+// The handle sits in the gutter left of the block, so the pointer crosses empty space to reach it. Hide after a short grace period, not at once.
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+const keepHandle = () => clearTimeout(hideTimer);
+handle.addEventListener('mouseenter', keepHandle);
 
 document.addEventListener('mousemove', (ev) => {
   const t = ev.target as HTMLElement;
   const blk = t?.closest?.('.markdown-editor > *') as HTMLElement | null;
   if (blk && blk.parentElement?.classList.contains('markdown-editor')) {
+    keepHandle();
     hover = blk;
     const r = blk.getBoundingClientRect();
     handle.style.display = 'flex';
     handle.style.top = `${r.top + 2}px`;
     handle.style.left = `${r.left - 46}px`;
-  } else if (!t?.closest?.('.block-handle')) handle.style.display = 'none';
+  } else if (t?.closest?.('.block-handle')) keepHandle();
+  else { clearTimeout(hideTimer); hideTimer = setTimeout(() => { handle.style.display = 'none'; }, 600); }
 });
 const blockPos = (): number => {
   const view = editor().view;

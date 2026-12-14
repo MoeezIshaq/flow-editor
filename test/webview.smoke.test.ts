@@ -160,3 +160,23 @@ describe('webview smoke', () => {
     expect(document.querySelector('.ui-menu')).toBeNull();
   });
 });
+
+describe('block handle', () => {
+  it('stays visible while the pointer crosses the gutter toward it', async () => {
+    jest.useFakeTimers();
+    const blk = document.querySelector('.markdown-editor > *') as HTMLElement;
+    blk.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    const handle = document.querySelector('.block-handle') as HTMLElement;
+    expect(handle.style.display).toBe('flex');
+    document.getElementById('main')!.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })); // empty gutter
+    jest.advanceTimersByTime(300);
+    expect(handle.style.display).toBe('flex');
+    handle.dispatchEvent(new MouseEvent('mouseenter'));
+    jest.advanceTimersByTime(2000);
+    expect(handle.style.display).toBe('flex');
+    document.getElementById('main')!.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    jest.advanceTimersByTime(700);
+    expect(handle.style.display).toBe('none');
+    jest.useRealTimers();
+  });
+});

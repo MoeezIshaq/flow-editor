@@ -24,6 +24,18 @@ export function activate(context: vscode.ExtensionContext): void {
     ...(['sheet', 'htmlOutline', 'diagram', 'bpmn', 'excalidraw'] as PanelKind[]).map((k) =>
       vscode.window.registerCustomEditorProvider(`flowEditor.${k}`, new PanelEditorProvider(context, k), { webviewOptions: { retainContextWhenHidden: true } }),
     ),
+    vscode.commands.registerCommand('flowEditor.registerMcpServer', async () => {
+      const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+      const store = vault.storageDir();
+      if (!folder || !store) return void vscode.window.showWarningMessage('Open a folder first.');
+      const file = vscode.Uri.joinPath(folder, '.vscode', 'mcp.json');
+      let cfg: { servers?: Record<string, unknown> } = {};
+      try { cfg = JSON.parse(new TextDecoder().decode(await vscode.workspace.fs.readFile(file))); } catch { /* new file */ }
+      cfg.servers = { ...cfg.servers, 'Flow knowledge graph': { type: 'stdio', command: 'node', args: [vscode.Uri.joinPath(context.extensionUri, 'dist', 'mcp-server.js').fsPath, '--root', folder.fsPath, '--store', store] } };
+      await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(folder, '.vscode'));
+      await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(JSON.stringify(cfg, null, 2) + '\n'));
+      void vscode.window.showInformationMessage('Flow: registered the knowledge-graph MCP server in .vscode/mcp.json.');
+    }),
     vscode.commands.registerCommand('flowEditor.rebuildIndex', async () => { await vault.rebuild(); void vscode.window.showInformationMessage('Flow: index rebuilt.'); }),
     vscode.commands.registerCommand('flowEditor.showStats', () => { const s = vault.stats(); void vscode.window.showInformationMessage(`Flow vault: ${s.notes} notes, ${s.tags} tags, ${s.broken} broken links, ${s.orphans} orphans.`); }),
     vscode.commands.registerCommand('flowEditor.searchNotes', async () => {

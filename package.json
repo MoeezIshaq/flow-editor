@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-highlight": "^3.35.2",
     "@tiptap/extension-image": "^3.35.2",
@@ -47,7 +48,8 @@
     "mermaid": "^12.4.1",
     "nspell": "^2.1.5",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "zod": "^4.6.7"
   },
   "activationEvents": [
     "onStartupFinished"
@@ -304,6 +306,10 @@
       {
         "command": "flowEditor.convertToMarkdown",
         "title": "Flow: Convert Document to Markdown"
+      },
+      {
+        "command": "flowEditor.registerMcpServer",
+        "title": "Flow: Register MCP Server (.vscode/mcp.json)"
       }
     ],
     "keybindings": [

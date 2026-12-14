@@ -4,6 +4,9 @@ import { Note, parseNote } from '../core/vault/parseNote';
 import { expandRename, rewriteLinksForMoves, Move } from '../core/vault/linkGuardian';
 import { searchNotes } from '../core/vault/search';
 import { PREFIX } from '../shared/settingsRegistry';
+import { homedir } from 'os';
+import { join } from 'path';
+import { atomicWriteJson, buildGraphJson, buildSearchJson, flowHome, workspaceDir } from '../core/vault/store';
 
 const cfg = () => vscode.workspace.getConfiguration(PREFIX);
 
@@ -92,6 +95,7 @@ export class VaultService implements vscode.Disposable {
 
   private refresh(): void {
     this.graph = buildGraph([...this.notes.values()]);
+    this.persist();
     this.diagnostics.clear();
     const base = this.root();
     if (base) {
@@ -109,6 +113,27 @@ export class VaultService implements vscode.Disposable {
   }
 
   noteNames(): string[] { return [...this.notes.keys()].map((p) => p.replace(/\.(md|markdown)$/i, '')); }
+
+  private persistTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Where graph.json and search.json live (readable by the MCP server and agents). */
+  storageDir(): string | undefined {
+    const base = this.root();
+    return base && join(flowHome(process.platform, process.env, homedir()), 'storage', workspaceDir(base.fsPath));
+  }
+
+  private persist(): void {
+    clearTimeout(this.persistTimer);
+    this.persistTimer = setTimeout(() => {
+      const dir = this.storageDir();
+      if (!dir) return;
+      try {
+        atomicWriteJson(join(dir, 'graph.json'), buildGraphJson([...this.notes.values()], this.graph));
+        atomicWriteJson(join(dir, 'search.json'), buildSearchJson(this.bodies));
+      } catch (e) {
+        console.warn('Flow: could not persist the index', e);
+      }
+    }, 500);
+  }
 
   stats() {
     return { notes: this.notes.size, broken: this.graph.broken.length, orphans: this.graph.orphans.length, tags: Object.keys(this.graph.tagIndex).length };

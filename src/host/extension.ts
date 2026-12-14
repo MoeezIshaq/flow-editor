@@ -9,7 +9,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const provider = new FlowEditorProvider(context);
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(FlowEditorProvider.viewType, provider, { webviewOptions: { retainContextWhenHidden: true } }),
-    ...(['sheet', 'htmlOutline', 'diagram', 'bpmn'] as PanelKind[]).map((k) =>
+    ...(['sheet', 'htmlOutline', 'diagram', 'bpmn', 'excalidraw'] as PanelKind[]).map((k) =>
       vscode.window.registerCustomEditorProvider(`flowEditor.${k}`, new PanelEditorProvider(context, k), { webviewOptions: { retainContextWhenHidden: true } }),
     ),
     vscode.commands.registerCommand('flowEditor.exportHtml', () => provider.requestExport('html')),

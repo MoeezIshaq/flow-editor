@@ -2,6 +2,7 @@ import { parseTable, serializeTable, Sheet } from '../core/editors/sheet';
 import { htmlOutline } from '../core/editors/htmlOutline';
 import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
 import BpmnModeler from 'bpmn-js/lib/Modeler';
+import { mountExcalidraw } from './excalidrawView';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
@@ -62,6 +63,7 @@ function diagram(m: Extract<PanelToWebview, { type: 'PANEL_LOAD' }>): void {
   }
 }
 
+let drawn = false;
 let modeler: BpmnModeler | null = null;
 let lastXml = '';
 async function bpmn(text: string): Promise<void> {
@@ -90,6 +92,7 @@ window.addEventListener('message', (ev: MessageEvent<PanelToWebview>) => {
   if (m.kind === 'sheet') sheet(m.fileName, m.text);
   else if (m.kind === 'htmlOutline') outlineView(m.text);
   else if (m.kind === 'diagram') diagram(m);
+  else if (m.kind === 'excalidraw') { if (!drawn) { drawn = true; root.innerHTML = ''; mountExcalidraw(root, m.fileName, m.text, change); } }
   else void bpmn(m.text);
 });
 vscode.postMessage({ type: 'PANEL_READY' });

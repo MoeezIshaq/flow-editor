@@ -18,6 +18,8 @@
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
     "@types/nspell": "^2.1.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/vscode": "^1.150.0",
     "esbuild": "^0.28.2",
     "jest": "^30.5.2",
@@ -26,6 +28,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
+    "@excalidraw/excalidraw": "^0.18.1",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-highlight": "^3.35.2",
     "@tiptap/extension-image": "^3.35.2",
@@ -39,7 +42,9 @@
     "bpmn-js": "^18.33.1",
     "dictionary-en": "^4.0.0",
     "mermaid": "^12.4.1",
-    "nspell": "^2.1.5"
+    "nspell": "^2.1.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "activationEvents": [],
   "contributes": {
@@ -105,6 +110,19 @@
         "selector": [
           {
             "filenamePattern": "*.bpmn"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "flowEditor.excalidraw",
+        "displayName": "Flow Drawing",
+        "selector": [
+          {
+            "filenamePattern": "*.excalidraw"
+          },
+          {
+            "filenamePattern": "*.excalidraw.svg"
           }
         ],
         "priority": "default"

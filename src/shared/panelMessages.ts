@@ -1,5 +1,5 @@
 /** Contract for the lightweight file editors (sheet, html outline, diagram viewers, bpmn). */
-export type PanelKind = 'sheet' | 'htmlOutline' | 'diagram' | 'bpmn';
+export type PanelKind = 'sheet' | 'htmlOutline' | 'diagram' | 'bpmn' | 'excalidraw';
 
 export type PanelToHost = { type: 'PANEL_READY' } | { type: 'PANEL_CHANGE'; text: string };
 

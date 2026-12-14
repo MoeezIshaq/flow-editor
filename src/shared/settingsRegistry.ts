@@ -16,6 +16,7 @@ export const SETTINGS = {
   'indexer.enabled': { type: 'boolean', default: true, description: 'Index markdown files in the background for backlinks, search and the graph.' },
   'linkGuardian.autoFixOnRename': { type: 'boolean', default: true, description: 'Rewrite markdown links when a file is renamed or moved.' },
   'linkGuardian.warnOnDelete': { type: 'boolean', default: true, description: 'Warn when deleting a file that other notes link to.' },
+  'linkGuardian.headingRenameRepair': { type: 'boolean', default: true, description: 'Repair links to a heading when it is renamed and the note is saved.' },
   'linkGuardian.ignore': { type: 'string', default: 'node_modules\ndist\nbuild\n.git\n.claude\n.github\nvendor', description: 'Folders to skip, one per line.' },
   presentationDividerType: { type: 'string', default: 'hr', enum: ['hr', 'h1', 'h12', 'none'], description: 'How a document is split into slides.' },
   presentationFontSize: { type: 'number', default: 1, minimum: 0.5, maximum: 3, description: 'Presentation font scale.' },

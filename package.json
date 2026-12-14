@@ -257,6 +257,11 @@
           "default": true,
           "description": "Warn when deleting a file that other notes link to."
         },
+        "flowEditor.linkGuardian.headingRenameRepair": {
+          "type": "boolean",
+          "default": true,
+          "description": "Repair links to a heading when it is renamed and the note is saved."
+        },
         "flowEditor.linkGuardian.ignore": {
           "type": "string",
           "default": "node_modules\ndist\nbuild\n.git\n.claude\n.github\nvendor",

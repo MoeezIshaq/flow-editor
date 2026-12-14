@@ -80,3 +80,12 @@ export function repairHeadingRename(md: string, o: { target: string; doc: string
     return out;
   });
 }
+
+/** Headings renamed in place between two versions of a note. Only when the heading count is unchanged, so positions are unambiguous. */
+export function detectHeadingRenames(
+  before: { text: string; slug: string }[],
+  after: { text: string; slug: string }[],
+): { oldSlug: string; newText: string }[] {
+  if (before.length !== after.length) return [];
+  return before.flatMap((b, i) => (b.slug !== after[i].slug ? [{ oldSlug: b.slug, newText: after[i].text }] : []));
+}

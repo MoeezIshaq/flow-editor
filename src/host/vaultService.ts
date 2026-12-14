@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { buildGraph, Graph } from '../core/vault/graph';
 import { Note, parseNote } from '../core/vault/parseNote';
-import { expandRename, rewriteLinksForMoves, Move } from '../core/vault/linkGuardian';
+import { detectHeadingRenames, expandRename, repairHeadingRename, rewriteLinksForMoves, Move } from '../core/vault/linkGuardian';
 import { searchNotes } from '../core/vault/search';
 import { PREFIX } from '../shared/settingsRegistry';
 import { homedir } from 'os';
@@ -29,6 +29,7 @@ export class VaultService implements vscode.Disposable {
       watcher.onDidCreate((u) => void this.reindexFile(u)),
       watcher.onDidChange((u) => void this.reindexFile(u)),
       watcher.onDidDelete(() => this.rebuildSoon()),
+      vscode.workspace.onDidSaveTextDocument((d) => void this.onSave(d)),
       vscode.workspace.onWillRenameFiles(() => { this.preRename = [...this.notes.keys()]; }),
       vscode.workspace.onDidRenameFiles((e) => void this.onRename(e)),
       vscode.workspace.onWillDeleteFiles((e) => this.onWillDelete(e)),
@@ -178,6 +179,34 @@ export class VaultService implements vscode.Disposable {
     }
     this.preRename = [];
     await this.rebuild();
+  }
+
+  /** When a note is saved with a renamed heading, repair links that pointed at the old anchor. */
+  private async onSave(d: vscode.TextDocument): Promise<void> {
+    if (!/\.(md|markdown)$/i.test(d.fileName) || !cfg().get('linkGuardian.headingRenameRepair', true)) return;
+    const rel = this.rel(d.uri);
+    const old = this.notes.get(rel);
+    const fresh = parseNote(rel, d.getText());
+    this.notes.set(rel, fresh);
+    this.bodies[rel] = d.getText();
+    const renames = old ? detectHeadingRenames(old.headings, fresh.headings) : [];
+    if (renames.length) {
+      const edit = new vscode.WorkspaceEdit();
+      let touched = 0;
+      for (const [other] of this.notes) {
+        const base = this.root();
+        if (!base) continue;
+        const uri = vscode.Uri.joinPath(base, other);
+        let doc: vscode.TextDocument;
+        try { doc = await vscode.workspace.openTextDocument(uri); } catch { continue; }
+        let text = doc.getText();
+        const start = text;
+        for (const r of renames) text = repairHeadingRename(text, { target: rel, doc: other, oldSlug: r.oldSlug, newText: r.newText });
+        if (text !== start) { edit.replace(uri, new vscode.Range(doc.positionAt(0), doc.positionAt(start.length)), text); touched++; }
+      }
+      if (touched && (await vscode.workspace.applyEdit(edit))) void vscode.window.setStatusBarMessage(`Flow: repaired heading links in ${touched} file(s)`, 4000);
+    }
+    this.schedule();
   }
 
   private onWillDelete(e: vscode.FileWillDeleteEvent): void {

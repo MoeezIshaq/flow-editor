@@ -13,6 +13,7 @@ const ctx = (text: string) => {
     runCommand: async (c) => void calls.push('cmd:' + c),
     previewLink: async () => {},
     stats: () => {},
+    writeSheet: async (p) => void calls.push('write:' + p),
     createFile: async (k) => void calls.push('create:' + k),
     renderDiagram: async (id, l) => void calls.push(`render:${id}:${l}`),
     sheetData: async (pth) => void calls.push('sheet:' + pth),
@@ -51,5 +52,10 @@ describe('message router', () => {
     await route({ type: 'RENDER_DIAGRAM', id: 4, lang: 'd2', source: 'a -> b' }, c);
     await route({ type: 'SHEET_REQUEST', path: 'data.xlsx' }, c);
     expect(calls).toEqual(['create:spreadsheet', 'render:4:d2', 'sheet:data.xlsx']);
+  });
+  it('SHEET_WRITE reaches the host', async () => {
+    const { c, calls } = ctx('');
+    await route({ type: 'SHEET_WRITE', path: 'a.xlsx', sheets: [{ name: 'S', rows: [['1']] }] }, c);
+    expect(calls).toContain('write:a.xlsx');
   });
 });

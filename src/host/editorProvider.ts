@@ -9,15 +9,13 @@ import { PREFIX } from '../shared/settingsRegistry';
 import { exportDocument } from './exporter';
 import { renderDiagramText } from './diagramTools';
 import { newFile } from '../core/editors/templates';
-import { readWorkbook } from '../core/editors/xlsx';
-import { parseTable } from '../core/editors/sheet';
+import { readWorkbook, writeWorkbook } from '../core/editors/xlsx';
+import { parseTable, serializeTable } from '../core/editors/sheet';
 import { SHELL_HTML } from '../shared/shell';
 import { resolveLinkTarget } from '../core/links';
 import { previewKind, previewSnippet } from '../core/preview';
 import { isOversize, relativeMediaPath, resolveMediaDir, safeFileName, uniqueName } from '../core/media';
 import { HOST_COMMANDS, ExportFormat, LinkPreview, SheetData } from '../shared/messages';
-
-const EDITOR_FOR = { spreadsheet: 'flowEditor.xlsx', drawing: 'flowEditor.excalidraw', bpmn: 'flowEditor.bpmn', openflow: 'flowEditor.ofk' } as const;
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = 'flowEditor.markdown';
@@ -130,9 +128,19 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
         await vscode.workspace.fs.writeFile(uri, f.bytes);
         const rel = relativeMediaPath(document.uri.fsPath, uri.fsPath).replace(/\\/g, '/');
         post({ type: HostToWebview.FILE_CREATED, kind, path: rel, name: f.fileName.replace(/\.[^.]+(\.svg)?$/, '') });
-        await vscode.commands.executeCommand('vscode.openWith', uri, EDITOR_FOR[kind], { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false });
       } catch (e) {
         void vscode.window.showErrorMessage(`Flow Editor: could not create the file. ${e instanceof Error ? e.message : String(e)}`);
+      }
+    };
+    ctx.writeSheet = async (path: string, sheets: import('../core/editors/xlsx').Sheets) => {
+      try {
+        const { t, uri } = await this.resolve(document, path);
+        const ext = uri?.fsPath.split('.').pop()?.toLowerCase();
+        if (t.kind !== 'file' || !uri || !['xlsx', 'csv', 'tsv'].includes(ext!)) return void vscode.window.showWarningMessage('Flow Editor: that spreadsheet could not be found, so the change was not saved.');
+        const bytes = ext === 'xlsx' ? await writeWorkbook(sheets) : new TextEncoder().encode(serializeTable(sheets[0]?.rows ?? [], ext === 'tsv' ? '\t' : ','));
+        await vscode.workspace.fs.writeFile(uri, bytes);
+      } catch (e) {
+        void vscode.window.showErrorMessage(`Flow Editor: could not save the spreadsheet. ${e instanceof Error ? e.message : String(e)}`);
       }
     };
     ctx.renderDiagram = async (id: number, lang: string, source: string) => {
@@ -150,7 +158,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
           const ext = uri.fsPath.split('.').pop()!.toLowerCase();
           const sheets = ext === 'xlsx' ? await readWorkbook(bytes) : [{ name: uri.fsPath.split('/').pop()!, rows: parseTable(new TextDecoder().decode(bytes), ext === 'tsv' ? '\t' : ',') }];
           const first = sheets[0];
-          data = { ok: true, sheet: first.name, rows: first.rows.slice(0, 500).map((r) => r.slice(0, 30)), fmt: (first as { fmt?: import('../core/editors/xlsx').SheetFmt }).fmt, totalRows: first.rows.length, truncated: first.rows.length > 500 };
+          data = { ok: true, sheet: first.name, rows: first.rows, sheets: sheets as import('../core/editors/xlsx').Sheets, totalRows: first.rows.length, truncated: false };
         }
       } catch (e) {
         data = { ok: false, error: e instanceof Error ? e.message : String(e) };

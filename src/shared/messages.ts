@@ -1,7 +1,7 @@
 import type { FlowSettings } from './settingsRegistry';
 import type { NewFileKind } from '../core/editors/templates';
 /** Typed host <-> webview contract. Never post raw strings; use these types. */
-export const WebviewToHost = { READY: 'READY', EDIT: 'EDIT', SOURCE_REQUEST: 'SOURCE_REQUEST', EXPORT_PAYLOAD: 'EXPORT_PAYLOAD', OPEN_LINK: 'OPEN_LINK', IMAGE_UPLOAD: 'IMAGE_UPLOAD', RUN_COMMAND: 'RUN_COMMAND', PREVIEW_REQUEST: 'PREVIEW_REQUEST', STATS: 'STATS', CREATE_FILE: 'CREATE_FILE', RENDER_DIAGRAM: 'RENDER_DIAGRAM', SHEET_REQUEST: 'SHEET_REQUEST', OPEN_AS_TEXT: 'OPEN_AS_TEXT' } as const;
+export const WebviewToHost = { READY: 'READY', EDIT: 'EDIT', SOURCE_REQUEST: 'SOURCE_REQUEST', EXPORT_PAYLOAD: 'EXPORT_PAYLOAD', OPEN_LINK: 'OPEN_LINK', IMAGE_UPLOAD: 'IMAGE_UPLOAD', RUN_COMMAND: 'RUN_COMMAND', PREVIEW_REQUEST: 'PREVIEW_REQUEST', STATS: 'STATS', CREATE_FILE: 'CREATE_FILE', RENDER_DIAGRAM: 'RENDER_DIAGRAM', SHEET_REQUEST: 'SHEET_REQUEST', SHEET_WRITE: 'SHEET_WRITE', OPEN_AS_TEXT: 'OPEN_AS_TEXT' } as const;
 export const HostToWebview = { UPDATE: 'UPDATE', SAVED: 'SAVED', SETTINGS_UPDATE: 'SETTINGS_UPDATE', EXPORT_REQUEST: 'EXPORT_REQUEST', NOTES: 'NOTES', IMAGE_SAVED: 'IMAGE_SAVED', PREVIEW: 'PREVIEW', DIRTY: 'DIRTY', FILE_CREATED: 'FILE_CREATED', DIAGRAM_RESULT: 'DIAGRAM_RESULT', SHEET_DATA: 'SHEET_DATA' } as const;
 
 export type ToHost =
@@ -13,6 +13,7 @@ export type ToHost =
   | { type: typeof WebviewToHost.RUN_COMMAND; command: HostCommand }
   | { type: typeof WebviewToHost.PREVIEW_REQUEST; target: string }
   | { type: typeof WebviewToHost.STATS; words: number; readingMinutes: number }
+  | { type: typeof WebviewToHost.SHEET_WRITE; path: string; sheets: import('../core/editors/xlsx').Sheets }
   | { type: typeof WebviewToHost.CREATE_FILE; kind: NewFileKind; name?: string }
   | { type: typeof WebviewToHost.RENDER_DIAGRAM; id: number; lang: string; source: string }
   | { type: typeof WebviewToHost.SHEET_REQUEST; path: string }
@@ -54,4 +55,4 @@ export type LinkPreview =
   | { kind: 'missing'; target: string }
   | { kind: 'blocked' };
 
-export type SheetData = { ok: true; sheet: string; rows: string[][]; fmt?: import('../core/editors/xlsx').SheetFmt; totalRows: number; truncated: boolean } | { ok: false; error: string; missing?: boolean };
+export type SheetData = { ok: true; sheet: string; rows: string[][]; sheets?: import('../core/editors/xlsx').Sheets; fmt?: import('../core/editors/xlsx').SheetFmt; totalRows: number; truncated: boolean } | { ok: false; error: string; missing?: boolean };

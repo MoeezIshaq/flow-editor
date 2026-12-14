@@ -26,7 +26,7 @@ export const FileCardView = FileCard.extend({
       dom.style.position = 'relative';
       const head = el('div', 'file-card-head');
       head.innerHTML = ic(icon);
-      head.append(el('strong', '', name), el('span', 'ui-hint', path));
+      if (isSheet(path)) head.append(el('strong', '', 'Spreadsheet'), el('span', 'ui-hint', '/'), el('span', 'ui-hint mono', name)); else head.append(el('strong', '', name), el('span', 'ui-hint', path));
       const body = el('div', 'file-card-body');
       const tb = el('div', 'ui-embed-toolbar');
       let data: SheetData | null = null;
@@ -51,14 +51,18 @@ export const FileCardView = FileCard.extend({
         if (!data.rows.length || (data.rows.length === 1 && !data.rows[0].length)) { const e = el('div', 'ui-empty', 'This spreadsheet is empty.'); const o = el('button', 'ui-button ghost', 'Open empty'); o.onclick = open; e.appendChild(o); body.appendChild(e); return; }
         const host = el('div', 'xl-embed');
         body.appendChild(host);
-        mountSheet(host, { sheets: [{ name: data.sheet, rows: data.rows, fmt: data.fmt }], editable: false, minCols: 20, minRows: 18 });
-        if (data.truncated) body.appendChild(el('div', 'ui-hint', `Showing the first ${data.rows.length} of ${data.totalRows} rows`));
+        // Edits save straight back to the file (debounced); xlsx keeps its other sheets, csv/tsv have just the one.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        mountSheet(host, {
+          sheets: data.sheets ?? [{ name: data.sheet, rows: data.rows }], editable: !!data.sheets, minCols: 20, minRows: 18,
+          onChange: (sheets) => { clearTimeout(timer); timer = setTimeout(() => post({ type: WebviewToHost.SHEET_WRITE, path, sheets }), 500); },
+        });
       };
       const load = async () => { if (!isSheet(path)) return; data = null; draw(); data = await requestSheet(path); draw(); };
       dom.append(head, body, tb);
-      dom.ondblclick = open;
+      dom.ondblclick = (e) => { if (!(isSheet(path) && data?.ok && body.contains(e.target as Node))) open(); }; // a double-click inside a live grid edits the cell
       if (isSheet(path)) void load(); else body.remove();
-      return { dom, ignoreMutation: () => true, stopEvent: (e) => tb.contains(e.target as Node) || (e.type === 'dblclick'), update: (n) => n.type === node.type && n.attrs.path === path };
+      return { dom, ignoreMutation: () => true, stopEvent: (e) => tb.contains(e.target as Node) || body.contains(e.target as Node) || (e.type === 'dblclick'), update: (n) => n.type === node.type && n.attrs.path === path };
     };
   },
 });

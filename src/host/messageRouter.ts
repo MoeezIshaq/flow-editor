@@ -9,6 +9,7 @@ export interface HostContext {
   runCommand(command: string): Promise<void>;
   previewLink(target: string): Promise<void>;
   stats(words: number, readingMinutes: number): void;
+  writeSheet(path: string, sheets: import('../core/editors/xlsx').Sheets): Promise<void>;
   createFile(kind: import('../core/editors/templates').NewFileKind, name?: string): Promise<void>;
   renderDiagram(id: number, lang: string, source: string): Promise<void>;
   sheetData(path: string): Promise<void>;
@@ -33,6 +34,9 @@ export const handlers: Handlers = {
   },
   [WebviewToHost.SHEET_REQUEST]: async (m, ctx) => {
     await ctx.sheetData(m.path);
+  },
+  [WebviewToHost.SHEET_WRITE]: async (m, ctx) => {
+    await ctx.writeSheet(m.path, m.sheets);
   },
   [WebviewToHost.STATS]: (m, ctx) => ctx.stats(m.words, m.readingMinutes),
   [WebviewToHost.PREVIEW_REQUEST]: async (m, ctx) => {

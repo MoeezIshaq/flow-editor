@@ -200,15 +200,21 @@ export function mountSheet(host: HTMLElement, o: GridOpts): void {
     cur = Math.min(cur, sheets.length - 1);
     drawTabs(); draw(); emit(); syncTools();
   }
+  const numberFormat = node('select', 'xl-select');
+  numberFormat.title = 'Number format'; numberFormat.setAttribute('aria-label', 'Number format');
+  for (const [v, l] of [['', '123'], ['General', 'General'], ['0.00', 'Number'], ['$#,##0.00', 'Currency'], ['0.00%', 'Percent']]) numberFormat.add(new Option(l, v));
+  numberFormat.onchange = () => { const v = numberFormat.value; if (v) applyFmt((f) => { f.nf = v === 'General' ? undefined : v; }); numberFormat.value = ''; };
   if (o.editable) {
     toolbar.append(
       button('', 'Undo', () => undo(undoStack, redoStack), { html: icon('undo'), enabled: () => undoStack.length > 0 }),
       button('', 'Redo', () => undo(redoStack, undoStack), { html: icon('redo'), enabled: () => redoStack.length > 0 }),
+      button('T\u2093', 'Clear formatting', () => applyFmt((f) => { for (const k of Object.keys(f) as (keyof CellFmt)[]) delete f[k]; })),
       sep(),
       button('$', 'Format as currency', () => applyFmt((f) => { f.nf = f.nf?.startsWith('$') ? undefined : '$#,##0.00'; }), { pressed: () => !!activeFmt().nf?.startsWith('$') }),
       button('%', 'Format as percent', () => applyFmt((f) => { f.nf = f.nf?.endsWith('%') ? undefined : '0.00%'; }), { pressed: () => !!activeFmt().nf?.endsWith('%') }),
       button('.0', 'Decrease decimal places', () => applyFmt((f) => { f.nf = stepDecimals(f.nf, -1); }), { cls: 'xl-dec' }),
       button('.00', 'Increase decimal places', () => applyFmt((f) => { f.nf = stepDecimals(f.nf, 1); }), { cls: 'xl-dec' }),
+      numberFormat,
       sep(),
       button('−', 'Decrease font size', step(-1)), fontSize, button('+', 'Increase font size', step(1)),
       sep(),

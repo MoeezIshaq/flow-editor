@@ -114,6 +114,26 @@ describe('Insert menu: diagrams and spreadsheet', () => {
   });
 });
 
+describe('embedded spreadsheet', () => {
+  it('shows the formatting toolbar and saves edits back to the file', async () => {
+    msg({ type: 'FILE_CREATED', kind: 'spreadsheet', path: 'plan/emb.xlsx', name: 'emb' });
+    msg({ type: 'SHEET_DATA', path: 'plan/emb.xlsx', data: { ok: true, sheet: 'Sheet1', rows: [['a']], sheets: [{ name: 'Sheet1', rows: [['a']] }], totalRows: 1, truncated: false } });
+    await flush();
+    const card = document.querySelector('.file-card[data-path="plan/emb.xlsx"]') as HTMLElement;
+    expect(card.querySelector('.file-card-head')!.textContent).toContain('Spreadsheet');
+    expect(card.querySelector('.xl-toolbar [aria-label="Bold"]')).toBeTruthy();
+    (card.querySelector('td[data-r="0"][data-c="0"]') as HTMLElement).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    (card.querySelector('[aria-label="Bold"]') as HTMLElement).click();
+    await new Promise((r) => setTimeout(r, 650));
+    const w = sent.filter((m) => m.type === 'SHEET_WRITE').pop();
+    expect(w.path).toBe('plan/emb.xlsx');
+    expect(w.sheets[0].fmt['0,0']).toEqual({ b: 1 });
+  });
+  it('creating a file does not open it beside the note (host only posts FILE_CREATED)', () => {
+    expect(require('fs').readFileSync('src/host/editorProvider.ts', 'utf8')).not.toContain('ViewColumn.Beside');
+  });
+});
+
 describe('App menu dark mode', () => {
   it('offers a Dark mode toggle in the three-dot menu that applies at once and asks the host to persist it', () => {
     const sentNow: any[] = [];

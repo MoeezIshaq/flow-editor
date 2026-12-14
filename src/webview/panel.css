@@ -1,0 +1,6 @@
+body { margin: 0; padding: 12px; font: 14px/1.5 var(--vscode-font-family, system-ui); color: var(--vscode-foreground); }
+.grid { border-collapse: collapse; }
+.grid td { border: 1px solid var(--vscode-panel-border); padding: 4px 8px; min-width: 80px; outline: none; }
+.grid td:focus { background: var(--vscode-editor-selectionBackground); }
+.diagram { max-width: 100%; background: #fff; }
+.error { color: #ef4444; white-space: pre-wrap; }

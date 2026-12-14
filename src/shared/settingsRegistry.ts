@@ -11,6 +11,8 @@ export const SETTINGS = {
   showSelectionToolbar: { type: 'boolean', default: false, description: 'Show a floating toolbar over selected text.' },
   codeBlockWrap: { type: 'boolean', default: true, description: 'Wrap long lines in code blocks.' },
   chromePath: { type: 'string', default: '', description: 'Chrome/Chromium executable for PDF export (auto-detected when empty).' },
+  'tools.d2Path': { type: 'string', default: '', description: 'Path to the d2 executable (uses PATH when empty).' },
+  'tools.dotPath': { type: 'string', default: '', description: 'Path to the Graphviz dot executable (uses PATH when empty).' },
   preserveHtmlComments: { type: 'boolean', default: true, description: 'Keep HTML comments when saving.' },
 } satisfies Record<string, Def>;
 

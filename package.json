@@ -36,6 +36,7 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "@turbodocx/html-to-docx": "^1.24.0",
+    "bpmn-js": "^18.33.1",
     "dictionary-en": "^4.0.0",
     "mermaid": "^12.4.1",
     "nspell": "^2.1.5"
@@ -52,6 +53,58 @@
           },
           {
             "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "flowEditor.sheet",
+        "displayName": "Flow Sheet",
+        "selector": [
+          {
+            "filenamePattern": "*.csv"
+          },
+          {
+            "filenamePattern": "*.tsv"
+          }
+        ],
+        "priority": "option"
+      },
+      {
+        "viewType": "flowEditor.htmlOutline",
+        "displayName": "Flow HTML Outline",
+        "selector": [
+          {
+            "filenamePattern": "*.html"
+          },
+          {
+            "filenamePattern": "*.htm"
+          }
+        ],
+        "priority": "option"
+      },
+      {
+        "viewType": "flowEditor.diagram",
+        "displayName": "Flow Diagram Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.d2"
+          },
+          {
+            "filenamePattern": "*.dot"
+          },
+          {
+            "filenamePattern": "*.gv"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "flowEditor.bpmn",
+        "displayName": "Flow BPMN Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.bpmn"
           }
         ],
         "priority": "default"
@@ -112,6 +165,16 @@
           "type": "string",
           "default": "",
           "description": "Chrome/Chromium executable for PDF export (auto-detected when empty)."
+        },
+        "flowEditor.tools.d2Path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the d2 executable (uses PATH when empty)."
+        },
+        "flowEditor.tools.dotPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the Graphviz dot executable (uses PATH when empty)."
         },
         "flowEditor.preserveHtmlComments": {
           "type": "boolean",

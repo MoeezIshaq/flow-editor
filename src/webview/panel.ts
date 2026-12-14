@@ -1,0 +1,95 @@
+import { parseTable, serializeTable, Sheet } from '../core/editors/sheet';
+import { htmlOutline } from '../core/editors/htmlOutline';
+import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+import 'bpmn-js/dist/assets/diagram-js.css';
+import 'bpmn-js/dist/assets/bpmn-js.css';
+import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
+
+declare function acquireVsCodeApi(): { postMessage(m: PanelToHost): void };
+const vscode = acquireVsCodeApi();
+const root = document.getElementById('root')!;
+const change = (text: string) => vscode.postMessage({ type: 'PANEL_CHANGE', text });
+
+function sheet(fileName: string, text: string): void {
+  const sep = fileName.toLowerCase().endsWith('.tsv') ? '\t' : ',';
+  const rows: Sheet = parseTable(text, sep);
+  const width = Math.max(1, ...rows.map((r) => r.length));
+  root.innerHTML = '';
+  const table = document.createElement('table');
+  table.className = 'grid';
+  rows.forEach((r, ri) => {
+    const tr = table.insertRow();
+    for (let ci = 0; ci < width; ci++) {
+      const td = tr.insertCell();
+      td.contentEditable = 'true';
+      td.textContent = r[ci] ?? '';
+      td.oninput = () => {
+        rows[ri][ci] = td.textContent ?? '';
+        while (rows[ri].length <= ci) rows[ri].push('');
+        change(serializeTable(rows, sep));
+      };
+    }
+  });
+  root.append(table);
+}
+
+function outlineView(text: string): void {
+  root.innerHTML = '<h3>HTML outline</h3>';
+  for (const h of htmlOutline(text)) {
+    const d = document.createElement('div');
+    d.textContent = h.text + (h.id ? `  #${h.id}` : '');
+    d.style.paddingLeft = `${(h.level - 1) * 16}px`;
+    root.append(d);
+  }
+  if (!root.children[1]) root.append(Object.assign(document.createElement('div'), { textContent: 'No headings found.' }));
+}
+
+function diagram(m: Extract<PanelToWebview, { type: 'PANEL_LOAD' }>): void {
+  root.innerHTML = '';
+  if (!m.rendered) return;
+  if (m.rendered.ok) {
+    // SVG produced by our own CLI call on the user's file; shown as an <img> so scripts can never run.
+    const img = document.createElement('img');
+    img.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(m.rendered.output)))}`;
+    img.className = 'diagram';
+    root.append(img);
+  } else {
+    const e = document.createElement('pre');
+    e.className = 'error';
+    e.textContent = m.rendered.error;
+    root.append(e);
+  }
+}
+
+let modeler: BpmnModeler | null = null;
+let lastXml = '';
+async function bpmn(text: string): Promise<void> {
+  if (text === lastXml && modeler) return;
+  root.innerHTML = '<div id="bpmn" style="height:100vh"></div>';
+  modeler?.destroy();
+  modeler = new BpmnModeler({ container: '#bpmn' });
+  try {
+    await modeler.importXML(text || EMPTY_BPMN);
+  } catch (e) {
+    root.innerHTML = `<pre class="error">Invalid BPMN: ${(e as Error).message}</pre>`;
+    return;
+  }
+  lastXml = text;
+  modeler.on('commandStack.changed', async () => {
+    const { xml } = await modeler!.saveXML({ format: true });
+    lastXml = xml ?? '';
+    change(lastXml);
+  });
+}
+const EMPTY_BPMN = `<?xml version="1.0" encoding="UTF-8"?><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" id="d" targetNamespace="http://bpmn.io/schema/bpmn"><bpmn:process id="p" isExecutable="false"/><bpmndi:BPMNDiagram id="bd"><bpmndi:BPMNPlane id="bp" bpmnElement="p"/></bpmndi:BPMNDiagram></bpmn:definitions>`;
+
+window.addEventListener('message', (ev: MessageEvent<PanelToWebview>) => {
+  const m = ev.data;
+  if (m.type !== 'PANEL_LOAD') return;
+  if (m.kind === 'sheet') sheet(m.fileName, m.text);
+  else if (m.kind === 'htmlOutline') outlineView(m.text);
+  else if (m.kind === 'diagram') diagram(m);
+  else void bpmn(m.text);
+});
+vscode.postMessage({ type: 'PANEL_READY' });

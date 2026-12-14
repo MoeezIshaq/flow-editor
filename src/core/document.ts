@@ -3,11 +3,11 @@ import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
-import Highlight from '@tiptap/extension-highlight';
 import { FlowImage } from './extensions/image';
 import { Alert } from './extensions/alert';
 import { Frontmatter } from './extensions/frontmatter';
 import { RawInlineHtml } from './extensions/rawInlineHtml';
+import { syntaxExtensions } from './extensions/syntax';
 
 interface Segment {
   raw: string; // original source for one top-level block, plus its trailing blank lines
@@ -27,7 +27,7 @@ export interface OpenOptions {
 }
 
 export const makeExtensions = (opts: OpenOptions = {}): AnyExtension[] => [
-  opts.codeBlock ? StarterKit.configure({ codeBlock: false }) : StarterKit,
+  StarterKit.configure({ underline: false, ...(opts.codeBlock ? { codeBlock: false } : {}) }),
   ...(opts.codeBlock ? [opts.codeBlock] : []),
   Table,
   TableRow,
@@ -35,11 +35,11 @@ export const makeExtensions = (opts: OpenOptions = {}): AnyExtension[] => [
   TableCell,
   TaskList,
   TaskItem.configure({ nested: true }),
-  Highlight,
   FlowImage.configure({ resolveSrc: opts.resolveImageSrc ?? ((s: string) => s) }),
   Alert,
   Frontmatter,
   RawInlineHtml,
+  ...syntaxExtensions,
   Markdown,
 ];
 

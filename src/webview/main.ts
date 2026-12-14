@@ -226,8 +226,8 @@ document.addEventListener('paste', (ev) => {
 
 async function exportNow(format: ExportFormat): Promise<void> {
   if (!session) return;
-  const sources: string[] = [];
-  session.editor.state.doc.descendants((n) => { if (n.type.name === 'codeBlock' && n.attrs.language === 'mermaid') sources.push(n.textContent); });
+  const sources: { lang: string; src: string }[] = [];
+  session.editor.state.doc.descendants((n) => { if (n.type.name === 'codeBlock' && (n.attrs.language === 'mermaid' || n.attrs.language === 'vega-lite')) sources.push({ lang: n.attrs.language, src: n.textContent }); });
   const diagrams = await renderDiagramsForExport(sources);
   post({ type: WebviewToHost.EXPORT_PAYLOAD, format, doc: session.editor.getJSON(), diagrams });
 }

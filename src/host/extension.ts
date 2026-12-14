@@ -21,7 +21,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const provider = new FlowEditorProvider(context, () => vault.noteNames());
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(FlowEditorProvider.viewType, provider, { webviewOptions: { retainContextWhenHidden: true } }),
-    ...(['sheet', 'htmlOutline', 'diagram', 'bpmn', 'excalidraw'] as PanelKind[]).map((k) =>
+    ...(['sheet', 'htmlOutline', 'diagram', 'bpmn', 'excalidraw', 'vega'] as PanelKind[]).map((k) =>
       vscode.window.registerCustomEditorProvider(`flowEditor.${k}`, new PanelEditorProvider(context, k), { webviewOptions: { retainContextWhenHidden: true } }),
     ),
     vscode.commands.registerCommand('flowEditor.registerMcpServer', async () => {

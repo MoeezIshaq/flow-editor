@@ -21,6 +21,8 @@ const safeInlineHtml = (html: string): string => {
   return m && SAFE_TAGS.has(m[2].toLowerCase()) ? `<${m[1]}${m[2].toLowerCase()}>` : ''; // attributes are dropped
 };
 
+export const DIAGRAM_LANGS = new Set(['mermaid', 'vega-lite']);
+
 export const NODE_RENDERERS: Record<string, NodeFn> = {
   doc: (_n, inner) => inner,
   text: (n) => esc(n.text),
@@ -32,7 +34,7 @@ export const NODE_RENDERERS: Record<string, NodeFn> = {
   listItem: wrap('li'),
   taskList: wrap('ul', ' class="task-list"'),
   taskItem: (n, inner) => `<li><input type="checkbox"${n.attrs?.checked ? ' checked' : ''} disabled> ${inner}</li>`,
-  codeBlock: (n, inner, ctx) => (n.attrs?.language === 'mermaid' && ctx.diagrams[textOf(n)] ? `<div class="diagram">${ctx.diagrams[textOf(n)]}</div>` : `<pre><code${n.attrs?.language ? ` class="language-${esc(n.attrs.language)}"` : ''}>${inner}</code></pre>`),
+  codeBlock: (n, inner, ctx) => (DIAGRAM_LANGS.has(n.attrs?.language) && ctx.diagrams[textOf(n)] ? `<div class="diagram">${ctx.diagrams[textOf(n)]}</div>` : `<pre><code${n.attrs?.language ? ` class="language-${esc(n.attrs.language)}"` : ''}>${inner}</code></pre>`),
   horizontalRule: () => '<hr>',
   hardBreak: () => '<br>',
   table: (_n, inner) => `<table>${inner}</table>`,

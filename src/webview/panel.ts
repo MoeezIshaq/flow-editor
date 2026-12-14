@@ -6,6 +6,7 @@ import { mountExcalidraw } from './excalidrawView';
 import ForceGraph3D from '3d-force-graph';
 import { openDocument } from '../core/document';
 import { renderHtml } from '../core/export/htmlRenderer';
+import { vegaLiteToSvg } from '../core/editors/vega';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
@@ -100,6 +101,22 @@ function presentation(slides: string[], o: { fontSize: number; widthPct: number 
   show();
 }
 
+async function vega(text: string): Promise<void> {
+  const r = await vegaLiteToSvg(text);
+  root.innerHTML = '';
+  if (r.ok) {
+    const img = document.createElement('img');
+    img.className = 'diagram';
+    img.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(r.svg)))}`;
+    root.append(img);
+  } else {
+    const e = document.createElement('pre');
+    e.className = 'error';
+    e.textContent = r.error;
+    root.append(e);
+  }
+}
+
 let drawn = false;
 let modeler: BpmnModeler | null = null;
 let lastXml = '';
@@ -139,6 +156,7 @@ window.addEventListener('message', (ev: MessageEvent<PanelToWebview>) => {
   else if (m.kind === 'htmlOutline') outlineView(m.text);
   else if (m.kind === 'diagram') diagram(m);
   else if (m.kind === 'graph') graph(m.text);
+  else if (m.kind === 'vega') void vega(m.text);
   else if (m.kind === 'presentation') presentation(m.slides ?? [], m.present ?? { fontSize: 1, widthPct: 100 });
   else if (m.kind === 'excalidraw') { if (!drawn) { drawn = true; root.innerHTML = ''; mountExcalidraw(root, m.fileName, m.text, change); } }
   else void bpmn(m.text);

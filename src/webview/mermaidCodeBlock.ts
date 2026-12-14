@@ -1,5 +1,6 @@
 import CodeBlock from '@tiptap/extension-code-block';
 import mermaid from 'mermaid';
+import { vegaLiteToSvg } from '../core/editors/vega';
 
 mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
 let seq = 0;
@@ -19,12 +20,12 @@ export const MermaidCodeBlock = CodeBlock.extend({
 
       let editing = false;
       const render = async (n: typeof node) => {
-        const isMermaid = n.attrs.language === 'mermaid';
+        const isMermaid = n.attrs.language === 'mermaid' || n.attrs.language === 'vega-lite';
         preview.style.display = isMermaid && !editing ? 'block' : 'none';
         pre.style.display = isMermaid && !editing ? 'none' : 'block';
         if (!isMermaid || editing) return;
         try {
-          const { svg } = await mermaid.render(`m${++seq}`, n.textContent);
+          const svg = await renderDiagram(n.attrs.language, n.textContent, `m${++seq}`);
           preview.innerHTML = svg;
           preview.classList.remove('error');
         } catch (e) {
@@ -56,13 +57,23 @@ export const MermaidCodeBlock = CodeBlock.extend({
   },
 });
 
-/** Renders mermaid sources with the light scheme for exports. */
-export async function renderDiagramsForExport(sources: string[]): Promise<Record<string, string>> {
+async function renderDiagram(lang: string, src: string, id: string): Promise<string> {
+  if (lang === 'vega-lite') {
+    const r = await vegaLiteToSvg(src);
+    if (!r.ok) throw new Error(r.error);
+    return r.svg;
+  }
+  return (await mermaid.render(id, src)).svg;
+}
+
+/** Renders diagram sources (mermaid, vega-lite) with the light scheme for exports. */
+export async function renderDiagramsForExport(sources: { lang: string; src: string }[]): Promise<Record<string, string>> {
   mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
   const out: Record<string, string> = {};
-  for (const src of new Set(sources)) {
+  for (const { lang, src } of sources) {
+    if (out[src]) continue;
     try {
-      out[src] = (await mermaid.render(`x${++seq}`, src)).svg;
+      out[src] = await renderDiagram(lang, src, `x${++seq}`);
     } catch {
       /* leave unrendered: export falls back to the source */
     }

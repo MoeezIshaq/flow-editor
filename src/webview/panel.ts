@@ -4,6 +4,8 @@ import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
 import BpmnModeler from 'bpmn-js/lib/Modeler';
 import { mountExcalidraw } from './excalidrawView';
 import ForceGraph3D from '3d-force-graph';
+import { openDocument } from '../core/document';
+import { renderHtml } from '../core/export/htmlRenderer';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
@@ -79,6 +81,24 @@ function graph(text: string): void {
   window.addEventListener('resize', () => g.width(window.innerWidth).height(window.innerHeight));
 }
 
+function presentation(slides: string[], o: { fontSize: number; widthPct: number }): void {
+  root.innerHTML = '';
+  const stage = document.createElement('div');
+  stage.className = 'stage';
+  stage.style.fontSize = `${2 * o.fontSize}rem`;
+  stage.style.width = `${o.widthPct}%`;
+  const counter = document.createElement('div');
+  counter.className = 'counter';
+  root.append(stage, counter);
+  const rendered = slides.map((md) => renderHtml(openDocument(md).editor.getJSON() as any));
+  let i = 0;
+  const show = () => { stage.innerHTML = rendered[i] ?? ''; counter.textContent = `${i + 1} / ${rendered.length}`; };
+  const go = (d: number) => { i = Math.max(0, Math.min(rendered.length - 1, i + d)); show(); };
+  document.onkeydown = (e) => { if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1); else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) go(-1); else if (e.key === 'Home') go(-i); else if (e.key === 'End') go(rendered.length); };
+  stage.onclick = () => go(1);
+  show();
+}
+
 let drawn = false;
 let modeler: BpmnModeler | null = null;
 let lastXml = '';
@@ -109,6 +129,7 @@ window.addEventListener('message', (ev: MessageEvent<PanelToWebview>) => {
   else if (m.kind === 'htmlOutline') outlineView(m.text);
   else if (m.kind === 'diagram') diagram(m);
   else if (m.kind === 'graph') graph(m.text);
+  else if (m.kind === 'presentation') presentation(m.slides ?? [], m.present ?? { fontSize: 1, widthPct: 100 });
   else if (m.kind === 'excalidraw') { if (!drawn) { drawn = true; root.innerHTML = ''; mountExcalidraw(root, m.fileName, m.text, change); } }
   else void bpmn(m.text);
 });

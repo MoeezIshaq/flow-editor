@@ -4,3 +4,7 @@ body { margin: 0; padding: 12px; font: 14px/1.5 var(--vscode-font-family, system
 .grid td:focus { background: var(--vscode-editor-selectionBackground); }
 .diagram { max-width: 100%; background: #fff; }
 .error { color: #ef4444; white-space: pre-wrap; }
+
+.stage { margin: 8vh auto 0; line-height: 1.4; }
+.stage h1 { font-size: 1.6em; } .stage img { max-height: 60vh; }
+.counter { position: fixed; bottom: 8px; right: 14px; opacity: .6; font-size: 13px; }

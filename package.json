@@ -219,6 +219,36 @@
           "default": "node_modules\ndist\nbuild\n.git\n.claude\n.github\nvendor",
           "description": "Folders to skip, one per line."
         },
+        "flowEditor.presentationDividerType": {
+          "type": "string",
+          "default": "hr",
+          "enum": [
+            "hr",
+            "h1",
+            "h12",
+            "none"
+          ],
+          "description": "How a document is split into slides."
+        },
+        "flowEditor.presentationFontSize": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0.5,
+          "maximum": 3,
+          "description": "Presentation font scale."
+        },
+        "flowEditor.presentationPageWidthPct": {
+          "type": "number",
+          "default": 100,
+          "minimum": 40,
+          "maximum": 100,
+          "description": "Slide width as a percentage of the window."
+        },
+        "flowEditor.tools.markitdownPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the markitdown executable (uses PATH when empty)."
+        },
         "flowEditor.preserveHtmlComments": {
           "type": "boolean",
           "default": true,
@@ -258,6 +288,32 @@
       {
         "command": "flowEditor.openGraph",
         "title": "Flow: Open Graph"
+      },
+      {
+        "command": "flowEditor.startPresentation",
+        "title": "Flow: Start Presentation"
+      },
+      {
+        "command": "flowEditor.saveToGit",
+        "title": "Flow: Save to Git"
+      },
+      {
+        "command": "flowEditor.convertToMarkdown",
+        "title": "Flow: Convert Document to Markdown"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "flowEditor.startPresentation",
+        "key": "ctrl+shift+alt+p",
+        "mac": "cmd+shift+alt+p",
+        "when": "activeCustomEditorId == 'flowEditor.markdown'"
+      },
+      {
+        "command": "flowEditor.saveToGit",
+        "key": "ctrl+alt+g",
+        "mac": "cmd+alt+g",
+        "when": "activeCustomEditorId == 'flowEditor.markdown'"
       }
     ]
   }

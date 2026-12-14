@@ -3,11 +3,13 @@ import { FlowEditorProvider } from './editorProvider';
 import { registerDiagnostics } from './diagnostics';
 import { PanelEditorProvider, panelHtml } from './panelEditorProvider';
 import { VaultService } from './vaultService';
+import { registerCommands } from './commands';
 import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
 import type { PanelKind } from '../shared/panelMessages';
 
 export function activate(context: vscode.ExtensionContext): void {
   registerDiagnostics(context);
+  registerCommands(context);
   const vault = new VaultService(() => vscode.workspace.workspaceFolders?.[0]?.uri);
   context.subscriptions.push(vault);
   void vault.rebuild();

@@ -37,6 +37,7 @@
     "@tiptap/extension-table": "^3.35.2",
     "@tiptap/extension-task-item": "^3.35.2",
     "@tiptap/extension-task-list": "^3.35.2",
+    "@tiptap/extension-typography": "^3.35.2",
     "@tiptap/markdown": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
@@ -298,6 +299,26 @@
           "minimum": 1,
           "maximum": 20,
           "description": "Pages rendered immediately when a PDF opens; the rest render as you scroll."
+        },
+        "flowEditor.mediaPathBase": {
+          "type": "string",
+          "default": "sameNameFolder",
+          "enum": [
+            "sameNameFolder",
+            "relativeToDocument",
+            "workspaceFolder"
+          ],
+          "description": "Where pasted and dropped images are saved."
+        },
+        "flowEditor.mediaPath": {
+          "type": "string",
+          "default": "media",
+          "description": "Media folder name (used by relativeToDocument and workspaceFolder)."
+        },
+        "flowEditor.imageResize.skipWarning": {
+          "type": "boolean",
+          "default": false,
+          "description": "Do not warn about very large images."
         },
         "flowEditor.preserveHtmlComments": {
           "type": "boolean",

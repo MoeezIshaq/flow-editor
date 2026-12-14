@@ -50,4 +50,22 @@ describe('webview smoke', () => {
     expect(edit.markdown.startsWith(MD.replace(/\n$/, ''))).toBe(true);
     expect(edit.markdown).toContain('added');
   });
+
+  it('inserts an image the host saved', () => {
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'IMAGE_SAVED', src: 'plan/shot.png', alt: 'shot' } }));
+    expect(document.getElementById('editor')!.innerHTML).toContain('shot.png');
+  });
+
+  it('asks the host to open a link on Cmd+click', () => {
+    const editor = (document.querySelector('.ProseMirror') as any).editor;
+    editor.commands.insertContentAt(editor.state.doc.content.size, { type: 'paragraph', content: [{ type: 'wikilink', attrs: { target: 'other', label: '' } }] });
+    const el = document.querySelector('[data-target="other"]') as HTMLElement;
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+    expect(sent.find((m) => m.type === 'OPEN_LINK')).toEqual({ type: 'OPEN_LINK', target: '[[other]]' });
+  });
+
+  it('has block action buttons in the toolbar', () => {
+    const titles = [...document.querySelectorAll('#toolbar button')].map((b) => (b as HTMLElement).title);
+    for (const t of ['Duplicate block', 'Move block up', 'Delete block', 'Clear formatting', 'Remove hard line breaks']) expect(titles).toContain(t);
+  });
 });

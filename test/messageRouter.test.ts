@@ -9,6 +9,7 @@ const ctx = (text: string) => {
     postUpdate: (m) => void calls.push('update:' + m),
     exportDocument: async (f) => void calls.push('export:' + f),
     openLink: async (t) => void calls.push('open:' + t),
+    saveImage: async (n) => void calls.push('image:' + n),
   };
   return { c, calls };
 };

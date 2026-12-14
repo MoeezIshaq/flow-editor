@@ -23,6 +23,8 @@ export interface DocumentSession {
 
 export interface OpenOptions {
   resolveImageSrc?: (src: string) => string;
+  /** Drag handles on images (the webview turns this on). */
+  imageResize?: boolean;
   /** Replaces the default code block (the webview adds a mermaid-rendering one). */
   codeBlock?: AnyExtension;
   /** Replace core extensions by name (the webview adds node views this way). */
@@ -45,7 +47,7 @@ const baseExtensions = (opts: OpenOptions): AnyExtension[] => [
   TableCell,
   TaskList,
   TaskItem.configure({ nested: true }),
-  FlowImage.configure({ resolveSrc: opts.resolveImageSrc ?? ((s: string) => s) }),
+  FlowImage.configure({ resolveSrc: opts.resolveImageSrc ?? ((s: string) => s), ...(opts.imageResize ? { resize: { enabled: true, directions: ['bottom-right', 'bottom-left', 'top-right', 'top-left'], minWidth: 40, minHeight: 40, alwaysPreserveAspectRatio: true } } : {}) } as any),
   Alert,
   Frontmatter,
   RawInlineHtml,

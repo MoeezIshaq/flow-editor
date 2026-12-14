@@ -8,6 +8,7 @@ import { readSettings } from './extensionConfig';
 import { PREFIX } from '../shared/settingsRegistry';
 import { exportDocument } from './exporter';
 import { resolveLinkTarget } from '../core/links';
+import { isOversize, relativeMediaPath, resolveMediaDir, safeFileName, uniqueName } from '../core/media';
 import type { ExportFormat } from '../shared/messages';
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
@@ -72,6 +73,20 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     };
 
     ctx.openLink = (target: string) => this.openLink(document, target);
+    ctx.saveImage = async (name: string, base64: string) => {
+      const settings = readSettings();
+      const ws = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? vscode.Uri.joinPath(document.uri, '..').fsPath;
+      const dir = resolveMediaDir({ mode: settings.mediaPathBase as any, docPath: document.uri.fsPath, workspace: ws, mediaPath: settings.mediaPath });
+      const dirUri = vscode.Uri.file(dir);
+      await vscode.workspace.fs.createDirectory(dirUri);
+      const taken = new Set((await vscode.workspace.fs.readDirectory(dirUri)).map(([n]) => n));
+      const file = uniqueName(safeFileName(name || 'image.png') || 'image.png', taken);
+      const bytes = Buffer.from(base64, 'base64');
+      await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(dirUri, file), bytes);
+      const src = relativeMediaPath(document.uri.fsPath, vscode.Uri.joinPath(dirUri, file).fsPath).replace(/\\/g, '/');
+      const warning = !settings['imageResize.skipWarning'] && isOversize(bytes.length) ? `Image is ${(bytes.length / 1048576).toFixed(1)} MB. Consider resizing it.` : undefined;
+      post({ type: HostToWebview.IMAGE_SAVED, src, alt: file.replace(/\.[^.]+$/, ''), warning });
+    };
     (ctx as any).exportDocument = async (format: ExportFormat, doc: unknown, diagrams: Record<string, string>) => {
       try {
         await exportDocument(document.uri, format, doc, diagrams, readSettings().chromePath);

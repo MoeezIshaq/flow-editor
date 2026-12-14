@@ -74,3 +74,8 @@ body.dark { color-scheme: dark; } body.light { color-scheme: light; }
 .suggest { position: fixed; z-index: 10; min-width: 180px; max-height: 220px; overflow: auto; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-panel-border); border-radius: 6px; box-shadow: 0 4px 14px #0003; }
 .suggest div { padding: 4px 10px; cursor: pointer; }
 .suggest div.on, .suggest div:hover { background: var(--vscode-toolbar-hoverBackground); }
+
+.suggest.emoji { display: grid; grid-template-columns: repeat(6, 1fr); padding: 6px; gap: 2px; min-width: 0; }
+.suggest.emoji span { cursor: pointer; padding: 3px; text-align: center; border-radius: 4px; } .suggest.emoji span:hover { background: var(--vscode-toolbar-hoverBackground); }
+#toolbar select { background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; height: 26px; margin-right: 4px; }
+.ProseMirror img.ProseMirror-selectednode { outline: 2px solid #3b82f6; }

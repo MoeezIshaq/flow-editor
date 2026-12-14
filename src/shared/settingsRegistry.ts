@@ -22,6 +22,9 @@ export const SETTINGS = {
   presentationPageWidthPct: { type: 'number', default: 100, minimum: 40, maximum: 100, description: 'Slide width as a percentage of the window.' },
   'tools.markitdownPath': { type: 'string', default: '', scope: 'machine', description: 'Path to the markitdown executable (uses PATH when empty).' },
   'pdf.preRenderPages': { type: 'number', default: 3, minimum: 1, maximum: 20, description: 'Pages rendered immediately when a PDF opens; the rest render as you scroll.' },
+  mediaPathBase: { type: 'string', default: 'sameNameFolder', enum: ['sameNameFolder', 'relativeToDocument', 'workspaceFolder'], description: 'Where pasted and dropped images are saved.' },
+  mediaPath: { type: 'string', default: 'media', description: 'Media folder name (used by relativeToDocument and workspaceFolder).' },
+  'imageResize.skipWarning': { type: 'boolean', default: false, description: 'Do not warn about very large images.' },
   preserveHtmlComments: { type: 'boolean', default: true, description: 'Keep HTML comments when saving.' },
 } satisfies Record<string, Def>;
 

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { buildGraph, Graph } from '../core/vault/graph';
 import { Note, parseNote } from '../core/vault/parseNote';
-import { rewriteLinksForRename } from '../core/vault/linkGuardian';
+import { expandRename, rewriteLinksForMoves, Move } from '../core/vault/linkGuardian';
 import { searchNotes } from '../core/vault/search';
 import { PREFIX } from '../shared/settingsRegistry';
 
@@ -10,6 +10,7 @@ const cfg = () => vscode.workspace.getConfiguration(PREFIX);
 /** Background index of the workspace's markdown notes: backlinks, tags, broken links, orphans, search. */
 export class VaultService implements vscode.Disposable {
   private notes = new Map<string, Note>();
+  private preRename: string[] = [];
   private bodies: Record<string, string> = {};
   private graph: Graph = buildGraph([]);
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -24,7 +25,8 @@ export class VaultService implements vscode.Disposable {
       watcher,
       watcher.onDidCreate((u) => void this.reindexFile(u)),
       watcher.onDidChange((u) => void this.reindexFile(u)),
-      watcher.onDidDelete((u) => { this.notes.delete(this.rel(u)); this.schedule(); }),
+      watcher.onDidDelete(() => this.rebuildSoon()),
+      vscode.workspace.onWillRenameFiles(() => { this.preRename = [...this.notes.keys()]; }),
       vscode.workspace.onDidRenameFiles((e) => void this.onRename(e)),
       vscode.workspace.onWillDeleteFiles((e) => this.onWillDelete(e)),
     );
@@ -38,11 +40,30 @@ export class VaultService implements vscode.Disposable {
     return rel.split('/').some((seg) => seg.startsWith('.') || skip.includes(seg));
   }
 
-  async rebuild(): Promise<void> {
+  private building: Promise<void> = Promise.resolve();
+
+  /** Rebuilds the whole index; concurrent calls are queued so the index never flashes empty or interleaves. */
+  rebuild(): Promise<void> {
+    this.building = this.building.then(() => this.doRebuild(), () => this.doRebuild());
+    return this.building;
+  }
+
+  private async doRebuild(): Promise<void> {
     if (!cfg().get('indexer.enabled', true)) return;
-    this.notes.clear();
     const files = await vscode.workspace.findFiles('**/*.{md,markdown}', '**/{node_modules,dist,build,.git}/**');
-    await Promise.all(files.map((f) => this.reindexFile(f, false)));
+    const next = new Map<string, Note>();
+    const bodies: Record<string, string> = {};
+    await Promise.all(files.map(async (f) => {
+      const rel = this.rel(f);
+      if (this.ignored(rel)) return;
+      try {
+        const text = new TextDecoder().decode(await vscode.workspace.fs.readFile(f));
+        next.set(rel, parseNote(rel, text));
+        bodies[rel] = text;
+      } catch { /* unreadable: skip */ }
+    }));
+    this.notes = next; // swapped in one step
+    this.bodies = bodies;
     this.refresh();
   }
 
@@ -55,6 +76,13 @@ export class VaultService implements vscode.Disposable {
       this.bodies[rel] = text;
     } catch { this.notes.delete(rel); }
     if (refresh) this.schedule();
+  }
+
+  private rebuildTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Deleted files are dropped by a debounced rebuild, which cannot race a rename's pre-rename snapshot. */
+  private rebuildSoon(): void {
+    clearTimeout(this.rebuildTimer);
+    this.rebuildTimer = setTimeout(() => void this.rebuild(), 300);
   }
 
   private schedule(): void {
@@ -98,35 +126,32 @@ export class VaultService implements vscode.Disposable {
   }
   uri(rel: string): vscode.Uri | undefined { const b = this.root(); return b && vscode.Uri.joinPath(b, rel); }
 
-  /** Link Guardian: rewrite links in every note (and the moved note itself) after a rename or move. */
+  /** Link Guardian: rewrite links in every note (and moved notes themselves) after a rename or move, folders included. */
   private async onRename(e: vscode.FileRenameEvent): Promise<void> {
     if (!cfg().get('linkGuardian.autoFixOnRename', true)) return;
+    const before = this.preRename.length ? this.preRename : [...this.notes.keys()];
+    const moves: Move[] = e.files.flatMap(({ oldUri, newUri }) => expandRename(this.rel(oldUri), this.rel(newUri), before));
     const edit = new vscode.WorkspaceEdit();
-    const seen = new Set<string>();
     let touched = 0;
-    for (const { oldUri, newUri } of e.files) {
-      const from = this.rel(oldUri), to = this.rel(newUri);
-      if (!/\.(md|markdown)$/i.test(from)) continue;
-      for (const [rel] of this.notes) {
-        const docMoved = rel === from;
-        const docPath = docMoved ? to : rel;
-        const uri = docMoved ? newUri : this.uri(rel);
-        if (!uri) continue;
-        let d: vscode.TextDocument;
-        try { d = await vscode.workspace.openTextDocument(uri); } catch { continue; } // includes unsaved edits
-        const text = d.getText();
-        const next = rewriteLinksForRename(text, { doc: docPath, from, to, docMoved });
-        if (next !== text && !seen.has(uri.toString())) {
-          seen.add(uri.toString());
-          edit.replace(uri, new vscode.Range(d.positionAt(0), d.positionAt(text.length)), next);
-          touched++;
-        }
+    for (const rel of before) {
+      const newRel = moves.find((m) => m.from === rel)?.to ?? rel;
+      const base = this.root();
+      if (!base) continue;
+      const uri = vscode.Uri.joinPath(base, newRel);
+      let d: vscode.TextDocument;
+      try { d = await vscode.workspace.openTextDocument(uri); } catch { continue; } // includes unsaved edits
+      const text = d.getText();
+      const next = rewriteLinksForMoves(text, rel, moves, before);
+      if (next !== text) {
+        edit.replace(uri, new vscode.Range(d.positionAt(0), d.positionAt(text.length)), next);
+        touched++;
       }
     }
     if (touched) {
-      await vscode.workspace.applyEdit(edit);
-      void vscode.window.setStatusBarMessage(`Flow: updated links in ${touched} file(s)`, 4000);
+      if (await vscode.workspace.applyEdit(edit)) void vscode.window.setStatusBarMessage(`Flow: updated links in ${touched} file(s)`, 4000);
+      else void vscode.window.showWarningMessage('Flow: could not update links after the rename.');
     }
+    this.preRename = [];
     await this.rebuild();
   }
 

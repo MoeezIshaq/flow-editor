@@ -37,11 +37,13 @@ export class PanelEditorProvider implements vscode.CustomTextEditorProvider {
 <link rel="stylesheet" href="${uri('panel-base.css')}"><link rel="stylesheet" href="${uri('panel.css')}"></head><body><div id="root"></div><script nonce="${nonce}" src="${uri('panel.js')}"></script></body></html>`;
 
     let echo: string | undefined;
+    let seq = 0;
     const send = async () => {
+      const mine = ++seq;
       const text = document.getText();
       const m: PanelToWebview = { type: 'PANEL_LOAD', kind: this.kind, fileName: basename(document.fileName), text };
       if (this.kind === 'diagram') m.rendered = await this.render(document.fileName, text);
-      void webview.postMessage(m);
+      if (mine === seq) void webview.postMessage(m); // a newer edit superseded this render
     };
 
     const subs = [

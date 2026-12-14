@@ -69,7 +69,8 @@ function diagram(m: Extract<PanelToWebview, { type: 'PANEL_LOAD' }>): void {
 function graph(text: string): void {
   root.innerHTML = '';
   root.style.padding = '0';
-  const data = JSON.parse(text) as { nodes: { id: string; name: string }[]; links: { source: string; target: string }[] };
+  let data: { nodes: { id: string; name: string }[]; links: { source: string; target: string }[] };
+  try { data = JSON.parse(text); } catch { root.textContent = 'The graph data could not be read.'; return; }
   const g = new (ForceGraph3D as any)(root)
     .graphData(data)
     .nodeLabel('name')
@@ -102,14 +103,19 @@ function presentation(slides: string[], o: { fontSize: number; widthPct: number 
 let drawn = false;
 let modeler: BpmnModeler | null = null;
 let lastXml = '';
+let bpmnToken = 0;
 async function bpmn(text: string): Promise<void> {
   if (text === lastXml && modeler) return;
+  const token = ++bpmnToken;
   root.innerHTML = '<div id="bpmn" style="height:100vh"></div>';
   modeler?.destroy();
   modeler = new BpmnModeler({ container: '#bpmn' });
+  const mine = modeler;
   try {
-    await modeler.importXML(text || EMPTY_BPMN);
+    await mine.importXML(text || EMPTY_BPMN);
+    if (token !== bpmnToken) return; // superseded while importing
   } catch (e) {
+    if (token !== bpmnToken) return;
     const pre = document.createElement('pre');
     pre.className = 'error';
     pre.textContent = `Invalid BPMN: ${(e as Error).message}`;

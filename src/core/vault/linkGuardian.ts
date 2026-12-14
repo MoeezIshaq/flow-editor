@@ -1,5 +1,6 @@
 import { posix as p } from 'path';
 import { slugify } from './text';
+import { resolveNote } from './graph';
 
 /** Applies `fn` only to text outside code spans/fences and outside bare URLs. */
 function outsideCode(md: string, fn: (s: string) => string): string {
@@ -17,31 +18,55 @@ const rel = (fromDir: string, to: string) => encodeURI(p.relative(fromDir, to));
 const stem = (x: string) => p.basename(x).replace(/\.(md|markdown)$/i, '');
 
 export interface RenameOp { doc: string; from: string; to: string; docMoved?: boolean; allPaths?: string[] }
+export interface Move { from: string; to: string }
 
-/** Rewrites links in `md` after `from` was moved/renamed to `to` (or after `doc` itself moved). */
-export function rewriteLinksForRename(md: string, op: RenameOp): string {
-  const oldDir = p.dirname(op.docMoved ? op.from : op.doc);
-  const newDir = p.dirname(op.docMoved ? op.to : op.doc);
+/** A rename event may be a folder: one move per note it contains. Plain files pass through. */
+export function expandRename(from: string, to: string, allPaths: string[]): Move[] {
+  if (allPaths.includes(from) || /\.(md|markdown)$/i.test(from)) return [{ from, to }];
+  return allPaths.filter((x) => x.startsWith(from + '/')).map((x) => ({ from: x, to: to + x.slice(from.length) }));
+}
+
+/**
+ * Rewrites the links of `doc` (its path before the moves) after `moves` happened.
+ * Markdown links are re-relativised; wikilinks change only when they resolved to a moved note.
+ */
+export function rewriteLinksForMoves(md: string, doc: string, moves: Move[], allPaths?: string[]): string {
+  const map = new Map(moves.map((m) => [m.from, m.to]));
+  const moved = (x: string) => map.get(x) ?? x;
+  const oldDir = p.dirname(doc);
+  const newDir = p.dirname(moved(doc));
+  const after = allPaths?.map(moved);
+  const unique = (name: string) => (after ? after.filter((x) => stem(x).toLowerCase() === name.toLowerCase()).length === 1 : true);
+  const noExt = (x: string) => x.replace(/\.(md|markdown)$/i, '');
+
   return outsideCode(md, (seg) => {
     let out = seg.replace(/(?<!!)(\[[^\]\n]*\]\()(<?)([^)\s>#]+)(#[^)\s>]*)?(>?(?:\s+(?:"[^"]*"|'[^']*'))?\))/g, (all, open, lt, target, hash = '', close) => {
       if (isUrl(target) || !/\.(md|markdown)$/i.test(target)) return all;
       const resolved = p.normalize(p.join(oldDir, decodeURI(target)));
-      if (op.docMoved) {
-        if (oldDir === newDir) return all;
-        const next = rel(newDir, resolved);
-        return `${open}${lt}${next}${hash}${close}`;
-      }
-      if (resolved !== op.from) return all;
-      let next = rel(newDir, op.to);
+      const dest = moved(resolved);
+      if (dest === resolved && oldDir === newDir) return all;
+      let next = rel(newDir, dest);
       if (target.startsWith('./') && !next.startsWith('.')) next = './' + next;
       return `${open}${lt}${next}${hash}${close}`;
     });
-    if (!op.docMoved && stem(op.from) !== stem(op.to)) {
-      out = out.replace(/(!?\[\[)([^\]|#\n]+)((?:#[^\]|\n]*)?(?:\|[^\]\n]*)?\]\])/g, (all, open, target, tail) =>
-        target.trim().toLowerCase().replace(/\.(md|markdown)$/i, '') === stem(op.from).toLowerCase() ? `${open}${stem(op.to)}${tail}` : all);
-    }
+    out = out.replace(/(!?\[\[)([^\]|#\n]+)((?:#[^\]|\n]*)?(?:\|[^\]\n]*)?\]\])/g, (all, open, target, tail) => {
+      const t = target.trim();
+      const hit = allPaths
+        ? resolveNote(t, doc, allPaths)
+        : moves.find((m) => noExt(t).toLowerCase() === stem(m.from).toLowerCase() || noExt(m.from).toLowerCase().endsWith('/' + noExt(t).toLowerCase()))?.from ?? null;
+      if (!hit || !map.has(hit)) return all;
+      const to = map.get(hit)!;
+      if (t.includes('/')) return `${open}${noExt(to)}${tail}`;
+      if (stem(to).toLowerCase() === stem(hit).toLowerCase() && unique(stem(to))) return all;
+      return `${open}${unique(stem(to)) ? stem(to) : noExt(to)}${tail}`;
+    });
     return out;
   });
+}
+
+/** Single-rename convenience wrapper. `doc` is the note's current path unless `docMoved` (then it is `from`). */
+export function rewriteLinksForRename(md: string, op: RenameOp): string {
+  return rewriteLinksForMoves(md, op.docMoved ? op.from : op.doc, [{ from: op.from, to: op.to }], op.allPaths);
 }
 
 /** After a heading was renamed in `target`, fix links that pointed at its old anchor. */

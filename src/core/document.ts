@@ -65,6 +65,7 @@ export function openDocument(source: string, element: HTMLElement = document.cre
   const markdown = normalized.slice(leadingBlank.length);
   const editor = new Editor({
     element,
+    editorProps: { attributes: { class: 'markdown-editor' } },
     extensions: makeExtensions(opts),
     content: markdown,
     contentType: 'markdown',

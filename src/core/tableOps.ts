@@ -90,3 +90,16 @@ export function clearCells(editor: Editor): boolean {
   replaceTable(editor, c, c.table.type.create(c.table.attrs, rows));
   return true;
 }
+
+/** CSV of the table that contains the cursor (cells quoted when needed), or null outside a table. */
+export function tableToCsv(editor: Editor): string | null {
+  const c = tableCtx(editor);
+  if (!c) return null;
+  const rows: string[] = [];
+  c.table.forEach((r) => {
+    const cells: string[] = [];
+    r.forEach((cell) => cells.push(/[",\n]/.test(cell.textContent) ? `"${cell.textContent.replace(/"/g, '""')}"` : cell.textContent));
+    rows.push(cells.join(','));
+  });
+  return rows.join('\n') + '\n';
+}

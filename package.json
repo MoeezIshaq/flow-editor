@@ -222,6 +222,13 @@
           "default": false,
           "description": "Show a floating toolbar over selected text."
         },
+        "flowEditor.tocMaxDepth": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 6,
+          "description": "Deepest heading level shown in the Outline."
+        },
         "flowEditor.codeBlockWrap": {
           "type": "boolean",
           "default": true,

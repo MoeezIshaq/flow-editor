@@ -8,6 +8,7 @@ export interface HostContext {
   saveImage(name: string, base64: string): Promise<void>;
   runCommand(command: string): Promise<void>;
   previewLink(target: string): Promise<void>;
+  stats(words: number, readingMinutes: number): void;
   openAsText(target: string): Promise<void>;
   exportDocument(format: ExportFormat, doc: unknown, diagrams: Record<string, string>): Promise<void>;
 }
@@ -21,6 +22,7 @@ export const handlers: Handlers = {
     await ctx.replaceText(m.markdown);
   },
   [WebviewToHost.SOURCE_REQUEST]: (_m, ctx) => ctx.postUpdate(ctx.getText()),
+  [WebviewToHost.STATS]: (m, ctx) => ctx.stats(m.words, m.readingMinutes),
   [WebviewToHost.PREVIEW_REQUEST]: async (m, ctx) => {
     await ctx.previewLink(m.target);
   },

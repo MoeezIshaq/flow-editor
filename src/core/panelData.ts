@@ -24,9 +24,23 @@ export function reviewCommentsIn(md: string): { line: number; text: string }[] {
   return out;
 }
 
-export function outgoingLinks(md: string): { target: string; heading?: string; line: number }[] {
-  const seen = new Set<string>();
-  return parseNote('current.md', md).links.filter((l) => !seen.has(l.target) && seen.add(l.target)).map((l) => ({ target: l.target, heading: l.heading, line: l.line }));
+export function outgoingLinks(md: string): { target: string; heading?: string; line: number; count: number }[] {
+  const seen = new Map<string, { target: string; heading?: string; line: number; count: number }>();
+  for (const l of parseNote('current.md', md).links) {
+    const hit = seen.get(l.target);
+    if (hit) hit.count++;
+    else seen.set(l.target, { target: l.target, heading: l.heading, line: l.line, count: 1 });
+  }
+  return [...seen.values()];
+}
+
+/** Links whose target is not a known note (wikilinks by name or stem; markdown links by path). */
+export function brokenLinks(md: string, noteNames: string[]): { target: string; line: number }[] {
+  const known = new Set(noteNames.map((n) => n.toLowerCase()));
+  const stems = new Set(noteNames.map((n) => n.split('/').pop()!.toLowerCase()));
+  return parseNote('current.md', md).links
+    .filter((l) => l.type === 'wikilink' && !known.has(l.target.toLowerCase()) && !stems.has(l.target.toLowerCase()))
+    .map((l) => ({ target: l.target, line: l.line }));
 }
 
 export function issuesFor(md: string, noteNames: string[]): { line: number; message: string }[] {

@@ -39,3 +39,6 @@ export const SpellCheck = Extension.create({
     ];
   },
 });
+
+export const spellSuggest = (word: string): string[] => speller.suggest(word);
+export const ignoreWord = (word: string): void => void userDictionary.add(word.toLowerCase());

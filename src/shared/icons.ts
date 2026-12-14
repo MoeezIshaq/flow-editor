@@ -28,10 +28,23 @@ const P: Record<string, string> = {
   comment: '<path d="M4 5h16v11H9l-5 4z"/>',
   warning: '<path d="M12 4l10 17H2z"/><path d="M12 10v5M12 18h.01"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  underline: '<path d="M7 4v7a5 5 0 0010 0V4M5 20h14"/>',
+  heading: '<path d="M6 4v16M18 4v16M6 12h12"/>',
+  'plain-text': '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  'horizontal-rule': '<path d="M3 12h18"/><path d="M8 7l4-3 4 3M8 17l4 3 4-3" opacity=".5"/>',
+  'table-row-insert-above': '<rect x="3" y="11" width="18" height="9" rx="1.5"/><path d="M3 15.5h18M12 3v5M9.5 5.5h5"/>',
+  'table-row-insert-below': '<rect x="3" y="4" width="18" height="9" rx="1.5"/><path d="M3 8.5h18M12 16v5M9.5 18.5h5"/>',
+  'table-row-delete': '<rect x="3" y="5" width="18" height="9" rx="1.5"/><path d="M3 9.5h18M8 19l8 0"/>',
+  'table-column-insert-left': '<rect x="11" y="3" width="9" height="18" rx="1.5"/><path d="M15.5 3v18M3 12h5M5.5 9.5v5"/>',
+  'table-column-insert-right': '<rect x="4" y="3" width="9" height="18" rx="1.5"/><path d="M8.5 3v18M16 12h5M18.5 9.5v5"/>',
+  'table-column-delete': '<rect x="5" y="3" width="9" height="18" rx="1.5"/><path d="M9.5 3v18M17 12h4"/>',
+  'sort-az': '<path d="M4 8l3-4 3 4M7 4v10M14 6h6l-6 6h6M14 15h3l1.5 4M20 15h-3l-1.5 4"/>',
+  'sort-za': '<path d="M4 16l3 4 3-4M7 20V10M14 6h6l-6 6h6M14 15h3l1.5 4M20 15h-3l-1.5 4"/>',
   grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
 };
 
 export type IconName = keyof typeof P;
 
+/** Gap icons (no codicon exists): simple 16px SVGs. */
 export const icon = (name: IconName, size = 16): string =>
   `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`;

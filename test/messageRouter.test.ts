@@ -12,6 +12,7 @@ const ctx = (text: string) => {
     saveImage: async (n) => void calls.push('image:' + n),
     runCommand: async (c) => void calls.push('cmd:' + c),
     previewLink: async () => {},
+    stats: () => {},
     openAsText: async () => {},
   };
   return { c, calls };

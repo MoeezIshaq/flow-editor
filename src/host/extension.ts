@@ -39,6 +39,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(JSON.stringify(cfg, null, 2) + '\n'));
       void vscode.window.showInformationMessage('Flow: registered the knowledge-graph MCP server in .vscode/mcp.json.');
     }),
+    vscode.commands.registerCommand('flowEditor.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', 'flowEditor')),
     vscode.commands.registerCommand('flowEditor.rebuildIndex', async () => { await vault.rebuild(); void vscode.window.showInformationMessage('Flow: index rebuilt.'); }),
     vscode.commands.registerCommand('flowEditor.showStats', () => { const s = vault.stats(); void vscode.window.showInformationMessage(`Flow vault: ${s.notes} notes, ${s.tags} tags, ${s.broken} broken links, ${s.orphans} orphans.`); }),
     vscode.commands.registerCommand('flowEditor.searchNotes', async () => {

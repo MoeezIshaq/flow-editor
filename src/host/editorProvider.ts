@@ -15,6 +15,7 @@ import { HOST_COMMANDS, ExportFormat, LinkPreview } from '../shared/messages';
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = 'flowEditor.markdown';
+  private readonly writing = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 49);
   private active?: { post(m: ToWebview): void };
 
   /** Asks the focused Flow editor to send its rendered document for export. */
@@ -59,7 +60,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   }
 
   private async openAsText(document: vscode.TextDocument, raw: string): Promise<void> {
-    const { uri } = await this.resolve(document, raw);
+    const uri = raw === '.' ? document.uri : (await this.resolve(document, raw)).uri;
     if (uri) await vscode.commands.executeCommand('vscode.openWith', uri, 'default');
   }
 
@@ -73,6 +74,8 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     webview.html = this.html(webview);
 
     const echoes = new EchoTracker();
+    const writing = this.writing;
+    const sendDirty = () => post({ type: HostToWebview.DIRTY, dirty: document.isDirty });
     const post = (m: ToWebview) => void webview.postMessage(m);
     const me = { post };
     this.active = me;
@@ -81,6 +84,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     const ctx: any = {
       getText: () => document.getText(),
       postUpdate: (markdown: string) => {
+        sendDirty();
         post({ type: HostToWebview.SETTINGS_UPDATE, settings: readSettings() });
         post({ type: HostToWebview.NOTES, names: this.noteNames() });
         const rel = vscode.workspace.asRelativePath(document.uri, false).replace(/\\/g, '/');
@@ -107,6 +111,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
       },
     };
 
+    ctx.stats = (words: number, readingMinutes: number) => { writing.text = `$(pencil) ${words} words \u00b7 ${readingMinutes} min`; writing.tooltip = 'Writing: word count and reading time'; writing.show(); };
     ctx.openLink = (target: string) => this.openLink(document, target);
     ctx.openAsText = (target: string) => this.openAsText(document, target);
     ctx.previewLink = async (target: string) => {
@@ -142,6 +147,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
       }),
       vscode.workspace.onDidChangeTextDocument((e) => {
         if (e.document.uri.toString() !== document.uri.toString()) return;
+        sendDirty();
         if (e.contentChanges.length === 0 || echoes.consume(document.getText())) return;
         ctx.postUpdate(document.getText());
       }),
@@ -149,7 +155,7 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
         if (e.affectsConfiguration(PREFIX)) post({ type: HostToWebview.SETTINGS_UPDATE, settings: readSettings() });
       }),
       vscode.workspace.onDidSaveTextDocument((d) => {
-        if (d.uri.toString() === document.uri.toString()) post({ type: HostToWebview.SAVED });
+        if (d.uri.toString() === document.uri.toString()) { post({ type: HostToWebview.SAVED }); sendDirty(); }
       }),
     ];
     panel.onDidDispose(() => {

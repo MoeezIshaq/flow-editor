@@ -9,6 +9,7 @@ export const SETTINGS = {
   editorZoomLevel: { type: 'number', default: 1, minimum: 0.7, maximum: 1.5, description: 'Editor zoom.' },
   editorWidth: { type: 'number', default: 1920, minimum: 600, maximum: 2560, description: 'Maximum editor content width in px.' },
   showSelectionToolbar: { type: 'boolean', default: false, description: 'Show a floating toolbar over selected text.' },
+  tocMaxDepth: { type: 'number', default: 3, minimum: 1, maximum: 6, description: 'Deepest heading level shown in the Outline.' },
   codeBlockWrap: { type: 'boolean', default: true, description: 'Wrap long lines in code blocks.' },
   chromePath: { type: 'string', default: '', scope: 'machine', description: 'Chrome/Chromium executable for PDF export (auto-detected when empty).' },
   'tools.d2Path': { type: 'string', default: '', scope: 'machine', description: 'Path to the d2 executable (uses PATH when empty).' },

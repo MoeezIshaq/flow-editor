@@ -9,6 +9,6 @@ export type ToHost =
   | { type: typeof WebviewToHost.SOURCE_REQUEST };
 
 export type ToWebview =
-  | { type: typeof HostToWebview.UPDATE; markdown: string }
+  | { type: typeof HostToWebview.UPDATE; markdown: string; baseUri: string }
   | { type: typeof HostToWebview.SAVED }
   | { type: typeof HostToWebview.SETTINGS_UPDATE; settings: FlowSettings };

@@ -4,7 +4,7 @@ import { Markdown } from '@tiptap/markdown';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import Highlight from '@tiptap/extension-highlight';
-import Image from '@tiptap/extension-image';
+import { FlowImage } from './extensions/image';
 import { Alert } from './extensions/alert';
 import { Frontmatter } from './extensions/frontmatter';
 import { RawInlineHtml } from './extensions/rawInlineHtml';
@@ -20,7 +20,9 @@ export interface DocumentSession {
   serialize(): string;
 }
 
-export const extensions = [
+export interface OpenOptions { resolveImageSrc?: (src: string) => string }
+
+export const makeExtensions = (opts: OpenOptions = {}) => [
   StarterKit,
   Table,
   TableRow,
@@ -29,19 +31,21 @@ export const extensions = [
   TaskList,
   TaskItem.configure({ nested: true }),
   Highlight,
-  Image,
+  FlowImage.configure({ resolveSrc: opts.resolveImageSrc ?? ((s: string) => s) }),
   Alert,
   Frontmatter,
   RawInlineHtml,
   Markdown,
 ];
 
-export function openDocument(source: string, element: HTMLElement = document.createElement('div')): DocumentSession {
+export function openDocument(source: string, element: HTMLElement = document.createElement('div'), opts: OpenOptions = {}): DocumentSession {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
-  const markdown = source.replace(/\r\n/g, '\n');
+  const normalized = source.replace(/\r\n/g, '\n');
+  const leadingBlank = /^\n*/.exec(normalized)![0]; // an empty first paragraph would break block alignment
+  const markdown = normalized.slice(leadingBlank.length);
   const editor = new Editor({
     element,
-    extensions,
+    extensions: makeExtensions(opts),
     content: markdown,
     contentType: 'markdown',
   });
@@ -49,7 +53,7 @@ export function openDocument(source: string, element: HTMLElement = document.cre
   const trailing = /\n*$/.exec(markdown)![0];
   const loaded = editor.getJSON();
   const loadedJson = JSON.stringify(loaded);
-  const baseline = buildSourceMap(md.instance, markdown, loaded);
+  const baseline = buildSourceMap(md.instance, markdown, loaded, leadingBlank);
 
   return {
     editor,
@@ -57,20 +61,50 @@ export function openDocument(source: string, element: HTMLElement = document.cre
       const doc = editor.getJSON();
       if (JSON.stringify(doc) === loadedJson) return source;
       const blocks = (doc.content ?? []) as JSONContent[];
-      const out = baseline
-        ? blocks
-            .map((block, i) => {
-              const seg = baseline[i];
-              return seg && seg.json === JSON.stringify(block)
-                ? seg.raw
-                : md.serialize({ type: 'doc', content: [block] }) + '\n\n';
-            })
-            .join('')
-            .replace(/\n*$/, trailing)
-        : md.serialize(doc);
-      return eol === '\n' ? out : out.replace(/\n/g, eol);
+      const out = baseline ? stitch(baseline, blocks, (b) => md.serialize({ type: 'doc', content: [b] })) : md.serialize(doc);
+      const body = baseline ? out.replace(/\n*$/, trailing) : out;
+      return eol === '\n' ? body : body.replace(/\n/g, eol);
     },
   };
+}
+
+interface SourceMap { lead: string; segments: Segment[] }
+
+/** Re-emits unchanged blocks from their original source and serializes only new/changed ones. */
+function stitch(map: SourceMap, blocks: JSONContent[], serializeBlock: (b: JSONContent) => string): string {
+  const keys = blocks.map((b) => JSON.stringify(b));
+  const match = align(map.segments.map((s) => s.json), keys);
+  let out = map.lead;
+  let prevOrig = -2;
+  blocks.forEach((block, i) => {
+    const j = match[i];
+    if (out && !out.endsWith('\n\n') && !(j >= 0 && j === prevOrig + 1)) out = out.replace(/\n*$/, '\n\n');
+    out += j >= 0 ? map.segments[j].raw : serializeBlock(block) + '\n\n';
+    prevOrig = j;
+  });
+  return out;
+}
+
+/** For each element of `b`, the index of its match in `a` (order-preserving) or -1. */
+function align(a: string[], b: string[]): number[] {
+  const res = new Array<number>(b.length).fill(-1);
+  let lo = 0;
+  while (lo < a.length && lo < b.length && a[lo] === b[lo]) { res[lo] = lo; lo++; }
+  let ea = a.length, eb = b.length;
+  while (ea > lo && eb > lo && a[ea - 1] === b[eb - 1]) { ea--; eb--; res[eb] = ea; }
+  const n = ea - lo, m = eb - lo;
+  if (n * m > 250_000 || !n || !m) return res;
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let k = m - 1; k >= 0; k--)
+      dp[i][k] = a[lo + i] === b[lo + k] ? dp[i + 1][k + 1] + 1 : Math.max(dp[i + 1][k], dp[i][k + 1]);
+  let i = 0, k = 0;
+  while (i < n && k < m) {
+    if (a[lo + i] === b[lo + k]) { res[lo + k] = lo + i; i++; k++; }
+    else if (dp[i + 1][k] >= dp[i][k + 1]) i++;
+    else k++;
+  }
+  return res;
 }
 
 /** Pairs each top-level block with its original source; null when they cannot be aligned. */
@@ -78,13 +112,17 @@ function buildSourceMap(
   marked: { lexer(src: string): { type: string; raw: string }[] },
   markdown: string,
   doc: JSONContent,
-): Segment[] | null {
+  leadingBlank: string,
+): SourceMap | null {
   const blocks = doc.content ?? [];
+  let lead = '';
   const segments: string[] = [];
   for (const token of marked.lexer(markdown)) {
-    if (token.type === 'space' && segments.length) segments[segments.length - 1] += token.raw;
+    const glue = token.type === 'space' || token.type === 'def';
+    if (glue && segments.length) segments[segments.length - 1] += token.raw;
+    else if (glue) lead += token.raw;
     else segments.push(token.raw);
   }
-  if (segments.length !== blocks.length || segments.join('') !== markdown) return null;
-  return segments.map((raw, i) => ({ raw, json: JSON.stringify(blocks[i]) }));
+  if (segments.length !== blocks.length || lead + segments.join('') !== markdown) return null;
+  return { lead: leadingBlank + lead, segments: segments.map((raw, i) => ({ raw, json: JSON.stringify(blocks[i]) })) };
 }

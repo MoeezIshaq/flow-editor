@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import { randomBytes } from 'crypto';
 import { HostToWebview, ToHost, ToWebview } from '../shared/messages';
 import { route } from './messageRouter';
-import { minimalEdit } from './minimalEdit';
+import { applyEdit, minimalEdit } from './minimalEdit';
+import { EchoTracker } from './echoTracker';
 import { readSettings } from './extensionConfig';
 import { PREFIX } from '../shared/settingsRegistry';
 
@@ -13,35 +14,45 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
 
   async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
     const webview = panel.webview;
-    webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist')] };
+    const docDir = vscode.Uri.joinPath(document.uri, '..');
+    webview.options = {
+      enableScripts: true,
+      localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist'), docDir, ...(vscode.workspace.workspaceFolders ?? []).map((f) => f.uri)],
+    };
     webview.html = this.html(webview);
 
-    let lastFromWebview: string | undefined;
+    const echoes = new EchoTracker();
     const post = (m: ToWebview) => void webview.postMessage(m);
 
     const ctx = {
       getText: () => document.getText(),
       postUpdate: (markdown: string) => {
         post({ type: HostToWebview.SETTINGS_UPDATE, settings: readSettings() });
-        post({ type: HostToWebview.UPDATE, markdown });
+        post({ type: HostToWebview.UPDATE, markdown, baseUri: webview.asWebviewUri(docDir).toString() });
       },
       replaceText: async (next: string) => {
         const old = document.getText();
-        const toLf = document.eol === vscode.EndOfLine.CRLF ? (t: string) => t.replace(/\r?\n/g, '\r\n') : (t: string) => t;
-        const edit = minimalEdit(old, toLf(next));
+        const toDocEol = document.eol === vscode.EndOfLine.CRLF ? (t: string) => t.replace(/\r?\n/g, '\r\n') : (t: string) => t.replace(/\r\n/g, '\n');
+        const edit = minimalEdit(old, toDocEol(next));
         if (!edit) return;
-        lastFromWebview = next;
+        const expected = applyEdit(old, edit);
+        echoes.expect(expected);
         const we = new vscode.WorkspaceEdit();
         we.replace(document.uri, new vscode.Range(document.positionAt(edit.start), document.positionAt(edit.end)), edit.text);
-        await vscode.workspace.applyEdit(we);
+        if (!(await vscode.workspace.applyEdit(we))) {
+          echoes.cancel(expected);
+          void vscode.window.showWarningMessage('Flow Editor: this document could not be edited (read-only or changed).');
+        }
       },
     };
 
     const subs = [
-      webview.onDidReceiveMessage((m: ToHost) => route(m, ctx)),
+      webview.onDidReceiveMessage((m: ToHost) => {
+        Promise.resolve(route(m, ctx)).catch((e) => vscode.window.showErrorMessage(`Flow Editor: ${e instanceof Error ? e.message : String(e)}`));
+      }),
       vscode.workspace.onDidChangeTextDocument((e) => {
         if (e.document.uri.toString() !== document.uri.toString()) return;
-        if (document.getText() === lastFromWebview || document.getText().replace(/\r\n/g, '\n') === lastFromWebview) return;
+        if (e.contentChanges.length === 0 || echoes.consume(document.getText())) return;
         ctx.postUpdate(document.getText());
       }),
       vscode.workspace.onDidChangeConfiguration((e) => {

@@ -11,11 +11,17 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let lastSent: string | undefined;
 let sourceMode = false;
 
+let baseUri = '';
+const resolveImageSrc = (src: string) =>
+  /^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(src) ? src : `${baseUri}/${encodeURI(src.replace(/^\.\//, ''))}`;
+
 function load(markdown: string): void {
+  clearTimeout(timer);
+  lastSent = undefined;
   session?.editor.destroy();
   const el = document.getElementById('editor')!;
   el.innerHTML = '';
-  session = openDocument(markdown, el);
+  session = openDocument(markdown, el, { resolveImageSrc });
   session.editor.on('update', () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -96,7 +102,11 @@ window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
   const m = ev.data;
   if (m.type === HostToWebview.SETTINGS_UPDATE) applySettings(m.settings);
   else if (m.type === HostToWebview.UPDATE && m.markdown !== lastSent) {
-    if (sourceMode) (document.getElementById('source') as HTMLTextAreaElement).value = m.markdown;
+    baseUri = m.baseUri;
+    if (sourceMode) {
+      const ta = document.getElementById('source') as HTMLTextAreaElement;
+      if (ta.value !== m.markdown) ta.value = m.markdown;
+    }
     else load(m.markdown);
   }
 });

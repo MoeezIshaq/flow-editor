@@ -38,7 +38,9 @@
 .block-gap { position: fixed; z-index: var(--z-editor-overlay); height: 2px; background: var(--color-accent); pointer-events: none; display: none; }
 .ui-slash { z-index: var(--z-command); min-width: 280px; }
 .ui-embed-toolbar { position: absolute; top: 4px; right: 4px; display: none; gap: var(--space-2); z-index: var(--z-editor-overlay); }
-.embed-card:hover .ui-embed-toolbar, .file-card:hover .ui-embed-toolbar { display: flex; }
+.embed-card:hover .ui-embed-toolbar, .file-card:hover .ui-embed-toolbar, .code-wrap-block:hover .ui-embed-toolbar, .code-wrap-block:focus-within .ui-embed-toolbar { display: flex; align-items: center; }
+.ui-select.sm { height: var(--h-sm); font-size: var(--fs-sm); }
+.code-wrap-block.wrap pre { white-space: pre-wrap; }
 .ui-drop-hint { position: fixed; inset: 0; z-index: var(--z-editor-overlay); pointer-events: none; background: var(--color-drag-over); border: 2px dashed var(--color-accent); display: none; }
 .ui-drop-hint.on { display: block; }
 .ui-review-bar { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-16); background: var(--color-accent-subtle); border-bottom: 1px solid var(--color-border); }

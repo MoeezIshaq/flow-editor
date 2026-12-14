@@ -52,8 +52,13 @@ export class VaultService implements vscode.Disposable {
     return this.building;
   }
 
+  indexing = false;
+  outgoingOf(rel: string): string[] { return this.graph.outgoing[rel] ?? []; }
+
   private async doRebuild(): Promise<void> {
     if (!cfg().get('indexer.enabled', true)) return;
+    this.indexing = true;
+    this.changed.fire();
     const files = await vscode.workspace.findFiles('**/*.{md,markdown}', '**/{node_modules,dist,build,.git}/**');
     const next = new Map<string, Note>();
     const bodies: Record<string, string> = {};
@@ -68,6 +73,7 @@ export class VaultService implements vscode.Disposable {
     }));
     this.notes = next; // swapped in one step
     this.bodies = bodies;
+    this.indexing = false;
     this.refresh();
   }
 

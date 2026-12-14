@@ -4,6 +4,8 @@ import { registerDiagnostics } from './diagnostics';
 import { PanelEditorProvider, PdfEditorProvider, panelHtml } from './panelEditorProvider';
 import { VaultService } from './vaultService';
 import { XlsxEditorProvider } from './xlsxEditorProvider';
+import { showSettings } from './settingsPanel';
+import { HomeView } from './homeView';
 import { registerCommands } from './commands';
 import type { PanelToHost, PanelToWebview } from '../shared/panelMessages';
 import type { PanelKind } from '../shared/panelMessages';
@@ -14,6 +16,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const vault = new VaultService(() => vscode.workspace.workspaceFolders?.[0]?.uri);
   context.subscriptions.push(vault);
   void vault.rebuild();
+  const home = new HomeView(context, vault);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   status.command = 'flowEditor.showStats';
   const paint = () => { const s = vault.stats(); status.text = `$(graph) ${s.notes} notes · ${s.broken} broken`; status.show(); };
@@ -39,7 +42,17 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(JSON.stringify(cfg, null, 2) + '\n'));
       void vscode.window.showInformationMessage('Flow: registered the knowledge-graph MCP server in .vscode/mcp.json.');
     }),
-    vscode.commands.registerCommand('flowEditor.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', 'flowEditor')),
+    vscode.window.registerWebviewViewProvider(HomeView.viewType, home),
+    vscode.commands.registerCommand('flowEditor.newNote', async () => {
+      const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+      if (!folder) return void vscode.window.showWarningMessage('Open a folder first.');
+      const name = await vscode.window.showInputBox({ prompt: 'New note name', placeHolder: 'Meeting notes', validateInput: (v) => (/[\\/:*?"<>|]/.test(v) ? 'Use letters, numbers, spaces and dashes only.' : undefined) });
+      if (!name?.trim()) return;
+      const uri = vscode.Uri.joinPath(folder, `${name.trim()}.md`);
+      try { await vscode.workspace.fs.stat(uri); } catch { await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(`---\ntitle: ${name.trim()}\n---\n\n# ${name.trim()}\n\n`)); } // never overwrite
+      await vscode.commands.executeCommand('vscode.openWith', uri, 'flowEditor.markdown');
+    }),
+    vscode.commands.registerCommand('flowEditor.openSettings', () => showSettings(context)),
     vscode.commands.registerCommand('flowEditor.rebuildIndex', async () => { await vault.rebuild(); void vscode.window.showInformationMessage('Flow: index rebuilt.'); }),
     vscode.commands.registerCommand('flowEditor.showStats', () => { const s = vault.stats(); void vscode.window.showInformationMessage(`Flow vault: ${s.notes} notes, ${s.tags} tags, ${s.broken} broken links, ${s.orphans} orphans.`); }),
     vscode.commands.registerCommand('flowEditor.searchNotes', async () => {

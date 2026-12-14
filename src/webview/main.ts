@@ -30,7 +30,7 @@ function load(markdown: string): void {
   S.session?.editor.destroy();
   const host = $('editor');
   host.innerHTML = '';
-  S.session = openDocument(markdown, host, { resolveImageSrc, codeBlock: MermaidCodeBlock, overrides: [TocView], extra: [SpellCheck, Typography, FindHighlight], imageResize: true });
+  S.session = openDocument(markdown, host, { resolveImageSrc, codeBlock: MermaidCodeBlock, overrides: [TocView], extra: [SpellCheck, Typography, FindHighlight], imageResize: true, tableResize: true });
   const e = S.session.editor;
   e.on('selectionUpdate', () => { updateSelectionBar(); updateSuggest(); });
   e.on('update', () => {

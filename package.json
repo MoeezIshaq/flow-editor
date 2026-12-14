@@ -390,6 +390,14 @@
       {
         "command": "flowEditor.registerMcpServer",
         "title": "Flow: Register MCP Server (.vscode/mcp.json)"
+      },
+      {
+        "command": "flowEditor.newNote",
+        "title": "Flow: New Note"
+      },
+      {
+        "command": "flowEditor.openSettings",
+        "title": "Flow: Open Settings"
       }
     ],
     "keybindings": [
@@ -405,7 +413,25 @@
         "mac": "cmd+alt+g",
         "when": "activeCustomEditorId == 'flowEditor.markdown'"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "flow",
+          "title": "Flow",
+          "icon": "media/flow.svg"
+        }
+      ]
+    },
+    "views": {
+      "flow": [
+        {
+          "type": "webview",
+          "id": "flowEditor.home",
+          "name": "Home"
+        }
+      ]
+    }
   },
   "categories": [
     "Notebooks",

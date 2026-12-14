@@ -25,6 +25,8 @@ export interface OpenOptions {
   resolveImageSrc?: (src: string) => string;
   /** Drag handles on images (the webview turns this on). */
   imageResize?: boolean;
+  /** Drag column borders (the webview turns this on). */
+  tableResize?: boolean;
   /** Replaces the default code block (the webview adds a mermaid-rendering one). */
   codeBlock?: AnyExtension;
   /** Replace core extensions by name (the webview adds node views this way). */
@@ -41,7 +43,7 @@ const withOverrides = (list: AnyExtension[], overrides: AnyExtension[] = []): An
 const baseExtensions = (opts: OpenOptions): AnyExtension[] => [
   StarterKit.configure({ underline: false, link: { openOnClick: false }, ...(opts.codeBlock ? { codeBlock: false } : {}) }),
   ...(opts.codeBlock ? [opts.codeBlock] : []),
-  Table,
+  Table.configure({ resizable: !!opts.tableResize }),
   TableRow,
   TableHeader,
   TableCell,

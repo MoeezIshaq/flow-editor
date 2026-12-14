@@ -8,6 +8,7 @@ import { mountPdf } from './pdfView';
 import { openDocument } from '../core/document';
 import { renderHtml } from '../core/export/htmlRenderer';
 import { vegaLiteToSvg } from '../core/editors/vega';
+import '@vscode/codicons/dist/codicon.css';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn.css';
@@ -127,20 +128,25 @@ function graph(text: string): void {
 
 function presentation(slides: string[], o: { fontSize: number; widthPct: number }): void {
   root.innerHTML = '';
+  document.body.classList.add('presenting');
   const stage = document.createElement('div');
   stage.className = 'stage';
-  stage.style.fontSize = `${2 * o.fontSize}rem`;
-  stage.style.width = `${o.widthPct}%`;
-  const counter = document.createElement('div');
-  counter.className = 'counter';
-  root.append(stage, counter);
+  const controls = document.createElement('div');
+  controls.className = 'present-controls';
+  root.append(stage, controls);
   const rendered = slides.map((md) => renderHtml(openDocument(md).editor.getJSON() as any));
-  let i = 0;
-  const show = () => { stage.innerHTML = rendered[i] ?? ''; counter.textContent = `${i + 1} / ${rendered.length}`; };
-  const go = (d: number) => { i = Math.max(0, Math.min(rendered.length - 1, i + d)); show(); };
+  let i = 0, font = o.fontSize, width = o.widthPct;
+  const apply = () => { stage.style.fontSize = `${2 * font}rem`; stage.style.width = `${width}%`; stage.innerHTML = rendered[i] ?? ''; label.textContent = `${i + 1} / ${rendered.length}`; };
+  const go = (d: number) => { i = Math.max(0, Math.min(rendered.length - 1, i + d)); apply(); };
+  const mk = (title: string, icon: string, run: () => void) => { const b = document.createElement('button'); b.className = 'pc-btn'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = `<span class="codicon codicon-${icon}"></span>`; b.onclick = run; controls.appendChild(b); return b; };
+  const label = document.createElement('span');
+  label.className = 'pc-label';
+  mk('Previous slide', 'chevron-left', () => go(-1)); controls.appendChild(label); mk('Next slide', 'chevron-right', () => go(1));
+  controls.appendChild(Object.assign(document.createElement('span'), { className: 'pc-sep' }));
+  mk('Smaller text', 'remove', () => { font = Math.max(0.5, font - 0.1); apply(); }); mk('Larger text', 'add', () => { font = Math.min(3, font + 0.1); apply(); });
+  mk('Narrower page', 'arrow-both', () => { width = Math.max(40, width - 10); apply(); });
   document.onkeydown = (e) => { if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1); else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) go(-1); else if (e.key === 'Home') go(-i); else if (e.key === 'End') go(rendered.length); };
-  stage.onclick = () => go(1);
-  show();
+  apply();
 }
 
 async function vega(text: string): Promise<void> {

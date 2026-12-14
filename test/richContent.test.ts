@@ -1,7 +1,7 @@
 import { openDocument } from '../src/core/document';
 import { documentStats } from '../src/core/stats';
 import { outline } from '../src/core/outline';
-import { csvToMarkdownTable } from '../src/core/paste';
+import { csvToMarkdownTable, tabularToMarkdown } from '../src/core/paste';
 
 function replaceText(s: ReturnType<typeof openDocument>, from: string, to: string) {
   let pos = -1;
@@ -71,5 +71,18 @@ describe('inline html survives when its own block is edited', () => {
     const s = openDocument('<!-- one -->\n\ntext\n');
     replaceText(s, 'text', 'more');
     expect(s.serialize()).toBe('<!-- one -->\n\nmore\n');
+  });
+});
+
+describe('tabular paste detection', () => {
+  it('converts tab-separated clipboard text', () => {
+    expect(tabularToMarkdown('a\tb\n1\t2\n')).toBe('| a | b |\n| --- | --- |\n| 1 | 2 |\n');
+  });
+  it('converts consistent comma rows', () => {
+    expect(tabularToMarkdown('a,b\n1,2')).toBe('| a | b |\n| --- | --- |\n| 1 | 2 |\n');
+  });
+  it('ignores prose, single lines and ragged rows', () => {
+    expect(tabularToMarkdown('just a sentence, with a comma')).toBeNull();
+    expect(tabularToMarkdown('a,b\n1,2,3')).toBeNull();
   });
 });

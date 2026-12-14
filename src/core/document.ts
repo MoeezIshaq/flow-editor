@@ -1,4 +1,4 @@
-import { Editor, JSONContent } from '@tiptap/core';
+import { AnyExtension, Editor, JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
@@ -20,10 +20,15 @@ export interface DocumentSession {
   serialize(): string;
 }
 
-export interface OpenOptions { resolveImageSrc?: (src: string) => string }
+export interface OpenOptions {
+  resolveImageSrc?: (src: string) => string;
+  /** Replaces the default code block (the webview adds a mermaid-rendering one). */
+  codeBlock?: AnyExtension;
+}
 
-export const makeExtensions = (opts: OpenOptions = {}) => [
-  StarterKit,
+export const makeExtensions = (opts: OpenOptions = {}): AnyExtension[] => [
+  opts.codeBlock ? StarterKit.configure({ codeBlock: false }) : StarterKit,
+  ...(opts.codeBlock ? [opts.codeBlock] : []),
   Table,
   TableRow,
   TableHeader,

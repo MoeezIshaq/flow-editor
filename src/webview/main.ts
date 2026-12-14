@@ -1,4 +1,10 @@
 import { openDocument, DocumentSession } from '../core/document';
+import { MermaidCodeBlock } from './mermaidCodeBlock';
+import { documentStats } from '../core/stats';
+import { outline } from '../core/outline';
+import { findAll, replaceAll } from '../core/find';
+import { tabularToMarkdown } from '../core/paste';
+import { sortTableByColumn } from '../core/tableOps';
 import { HostToWebview, ToHost, ToWebview, WebviewToHost } from '../shared/messages';
 import type { FlowSettings } from '../shared/settingsRegistry';
 
@@ -21,8 +27,9 @@ function load(markdown: string): void {
   session?.editor.destroy();
   const el = document.getElementById('editor')!;
   el.innerHTML = '';
-  session = openDocument(markdown, el, { resolveImageSrc });
+  session = openDocument(markdown, el, { resolveImageSrc, codeBlock: MermaidCodeBlock });
   session.editor.on('update', () => {
+    refreshChrome();
     clearTimeout(timer);
     timer = setTimeout(() => {
       lastSent = session!.serialize();
@@ -30,6 +37,7 @@ function load(markdown: string): void {
     }, 300);
   });
   renderToolbar();
+  refreshChrome();
 }
 
 type Cmd = [label: string, title: string, run: () => void];
@@ -51,7 +59,17 @@ function renderToolbar(): void {
     ['❝', 'Quote', () => chain().toggleBlockquote().run()],
     ['{ }', 'Code block', () => chain().toggleCodeBlock().run()],
     ['―', 'Divider', () => chain().setHorizontalRule().run()],
-    ['▦', 'Table', () => chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()],
+    ['▦', 'Insert table 3×2', () => chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()],
+    ['+⇥', 'Add column after', () => chain().addColumnAfter().run()],
+    ['+↧', 'Add row after', () => chain().addRowAfter().run()],
+    ['−⇥', 'Delete column', () => chain().deleteColumn().run()],
+    ['−↧', 'Delete row', () => chain().deleteRow().run()],
+    ['A↓', 'Sort table column A→Z', () => sortTable(true)],
+    ['Z↓', 'Sort table column Z→A', () => sortTable(false)],
+    ['✕▦', 'Delete table', () => chain().deleteTable().run()],
+    ['🔗', 'Link (Cmd/Ctrl+K)', () => openLinkBar()],
+    ['🔍', 'Find & replace (Cmd/Ctrl+F)', () => openFind()],
+    ['☰', 'Outline', () => document.getElementById('outline')!.classList.toggle('open')],
     ['</>', 'Toggle source', () => toggleSource()],
     ['↶', 'Undo', () => chain().undo().run()],
     ['↷', 'Redo', () => chain().redo().run()],
@@ -111,3 +129,89 @@ window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
   }
 });
 post({ type: WebviewToHost.READY });
+
+// ---- chrome: status, outline ----
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+function refreshChrome(): void {
+  if (!session) return;
+  const md = session.serialize();
+  const st = documentStats(md);
+  $('status').textContent = `${st.words} words · ${st.characters} chars · ${st.readingMinutes} min read`;
+  const nav = $('outline');
+  nav.innerHTML = '';
+  const headings: { text: string; pos: number }[] = [];
+  session.editor.state.doc.descendants((n, pos) => { if (n.type.name === 'heading') headings.push({ text: n.textContent, pos }); });
+  const items = outline(md, 3);
+  items.forEach((it, i) => {
+    const a = document.createElement('a');
+    a.textContent = it.text;
+    a.style.paddingLeft = `${(it.level - 1) * 12}px`;
+    a.onclick = () => {
+      const h = headings[i];
+      if (!h) return;
+      session!.editor.chain().focus().setTextSelection(h.pos + 1).scrollIntoView().run();
+    };
+    nav.appendChild(a);
+  });
+}
+
+// ---- find & replace ----
+let findIndex = -1;
+function openFind(): void {
+  $('find').classList.add('open');
+  $<HTMLInputElement>('find-q').focus();
+}
+function findNext(): void {
+  const q = $<HTMLInputElement>('find-q').value;
+  const hits = findAll(session!.editor.state.doc, q);
+  $('find-count').textContent = q ? `${hits.length} found` : '';
+  if (!hits.length) return;
+  findIndex = (findIndex + 1) % hits.length;
+  session!.editor.chain().setTextSelection(hits[findIndex]).scrollIntoView().run();
+}
+$('find-next').onclick = findNext;
+$<HTMLInputElement>('find-q').oninput = () => { findIndex = -1; findNext(); };
+$<HTMLInputElement>('find-q').onkeydown = (e) => { if (e.key === 'Enter') findNext(); if (e.key === 'Escape') $('find').classList.remove('open'); };
+$('find-all').onclick = () => {
+  const n = replaceAll(session!.editor, $<HTMLInputElement>('find-q').value, $<HTMLInputElement>('find-r').value);
+  $('find-count').textContent = `${n} replaced`;
+};
+$('find-close').onclick = () => $('find').classList.remove('open');
+
+// ---- link bar ----
+function openLinkBar(): void {
+  const bar = $('linkbar');
+  bar.classList.add('open');
+  const input = $<HTMLInputElement>('link-url');
+  input.value = (session!.editor.getAttributes('link').href as string) ?? '';
+  input.focus();
+}
+const applyLink = () => {
+  const href = $<HTMLInputElement>('link-url').value.trim();
+  const chain = session!.editor.chain().focus().extendMarkRange('link');
+  (href ? chain.setLink({ href }) : chain.unsetLink()).run();
+  $('linkbar').classList.remove('open');
+};
+$('link-ok').onclick = applyLink;
+$('link-remove').onclick = () => { $<HTMLInputElement>('link-url').value = ''; applyLink(); };
+$('link-close').onclick = () => $('linkbar').classList.remove('open');
+$<HTMLInputElement>('link-url').onkeydown = (e) => { if (e.key === 'Enter') applyLink(); if (e.key === 'Escape') $('linkbar').classList.remove('open'); };
+
+document.addEventListener('keydown', (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); openFind(); }
+  if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); openLinkBar(); }
+});
+
+// ---- tables: sort by current column, paste tabular text ----
+const sortTable = (asc: boolean) => void sortTableByColumn(session!.editor, asc);
+
+document.addEventListener('paste', (ev) => {
+  if (!session || sourceMode) return;
+  const text = ev.clipboardData?.getData('text/plain') ?? '';
+  const md = tabularToMarkdown(text);
+  if (!md) return;
+  ev.preventDefault();
+  session.editor.commands.insertContent(md, { contentType: 'markdown' });
+});

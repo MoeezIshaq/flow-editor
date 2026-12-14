@@ -72,6 +72,9 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} https: data:; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
 <link rel="stylesheet" href="${css}"></head>
-<body><div id="toolbar"></div><div id="editor"></div><script nonce="${nonce}" src="${script}"></script></body></html>`;
+<body><div id="toolbar"></div>
+<div id="find"><input id="find-q" placeholder="Find"><input id="find-r" placeholder="Replace"><button id="find-next">Next</button><button id="find-all">Replace all</button><span id="find-count"></span><button id="find-close">✕</button></div>
+<div id="linkbar"><input id="link-url" placeholder="https://… or ./file.md#heading"><button id="link-ok">Apply</button><button id="link-remove">Remove</button><button id="link-close">✕</button></div>
+<div id="layout"><nav id="outline"></nav><div id="editor"></div></div><div id="status"></div><script nonce="${nonce}" src="${script}"></script></body></html>`;
   }
 }

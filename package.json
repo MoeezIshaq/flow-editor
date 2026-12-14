@@ -34,6 +34,7 @@
     "@tiptap/markdown": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
+    "@turbodocx/html-to-docx": "^1.24.0",
     "mermaid": "^12.4.1"
   },
   "activationEvents": [],
@@ -104,12 +105,31 @@
           "default": true,
           "description": "Wrap long lines in code blocks."
         },
+        "flowEditor.chromePath": {
+          "type": "string",
+          "default": "",
+          "description": "Chrome/Chromium executable for PDF export (auto-detected when empty)."
+        },
         "flowEditor.preserveHtmlComments": {
           "type": "boolean",
           "default": true,
           "description": "Keep HTML comments when saving."
         }
       }
-    }
+    },
+    "commands": [
+      {
+        "command": "flowEditor.exportHtml",
+        "title": "Flow: Export as HTML"
+      },
+      {
+        "command": "flowEditor.exportPdf",
+        "title": "Flow: Export as PDF"
+      },
+      {
+        "command": "flowEditor.exportDocx",
+        "title": "Flow: Export as Word (DOCX)"
+      }
+    ]
   }
 }

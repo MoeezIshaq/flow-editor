@@ -55,3 +55,17 @@ export const MermaidCodeBlock = CodeBlock.extend({
     };
   },
 });
+
+/** Renders mermaid sources with the light scheme for exports. */
+export async function renderDiagramsForExport(sources: string[]): Promise<Record<string, string>> {
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
+  const out: Record<string, string> = {};
+  for (const src of new Set(sources)) {
+    try {
+      out[src] = (await mermaid.render(`x${++seq}`, src)).svg;
+    } catch {
+      /* leave unrendered: export falls back to the source */
+    }
+  }
+  return out;
+}

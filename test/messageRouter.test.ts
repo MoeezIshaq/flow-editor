@@ -7,6 +7,7 @@ const ctx = (text: string) => {
     getText: () => text,
     replaceText: (n) => void calls.push('replace:' + n),
     postUpdate: (m) => void calls.push('update:' + m),
+    exportDocument: async (f) => void calls.push('export:' + f),
   };
   return { c, calls };
 };
@@ -24,5 +25,10 @@ describe('message router', () => {
     const { c, calls } = ctx('old');
     await route({ type: 'EDIT', markdown: 'new' }, c);
     expect(calls).toEqual(['replace:new']);
+  });
+  it('EXPORT_PAYLOAD hands the rendered document to the exporter', async () => {
+    const { c, calls } = ctx('x');
+    await route({ type: 'EXPORT_PAYLOAD', format: 'html', doc: {}, diagrams: {} }, c);
+    expect(calls).toEqual(['export:html']);
   });
 });

@@ -10,6 +10,7 @@ export const SETTINGS = {
   editorWidth: { type: 'number', default: 1920, minimum: 600, maximum: 2560, description: 'Maximum editor content width in px.' },
   showSelectionToolbar: { type: 'boolean', default: false, description: 'Show a floating toolbar over selected text.' },
   codeBlockWrap: { type: 'boolean', default: true, description: 'Wrap long lines in code blocks.' },
+  chromePath: { type: 'string', default: '', description: 'Chrome/Chromium executable for PDF export (auto-detected when empty).' },
   preserveHtmlComments: { type: 'boolean', default: true, description: 'Keep HTML comments when saving.' },
 } satisfies Record<string, Def>;
 

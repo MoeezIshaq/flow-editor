@@ -6,9 +6,18 @@ import { applyEdit, minimalEdit } from './minimalEdit';
 import { EchoTracker } from './echoTracker';
 import { readSettings } from './extensionConfig';
 import { PREFIX } from '../shared/settingsRegistry';
+import { exportDocument } from './exporter';
+import type { ExportFormat } from '../shared/messages';
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = 'flowEditor.markdown';
+  private active?: { post(m: ToWebview): void };
+
+  /** Asks the focused Flow editor to send its rendered document for export. */
+  requestExport(format: ExportFormat): void {
+    if (!this.active) void vscode.window.showWarningMessage('Open a Markdown file in Flow Editor first.');
+    else this.active.post({ type: HostToWebview.EXPORT_REQUEST, format });
+  }
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
@@ -23,8 +32,11 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
 
     const echoes = new EchoTracker();
     const post = (m: ToWebview) => void webview.postMessage(m);
+    const me = { post };
+    this.active = me;
+    panel.onDidChangeViewState((e) => { if (e.webviewPanel.active) this.active = me; });
 
-    const ctx = {
+    const ctx: any = {
       getText: () => document.getText(),
       postUpdate: (markdown: string) => {
         post({ type: HostToWebview.SETTINGS_UPDATE, settings: readSettings() });
@@ -46,6 +58,14 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
       },
     };
 
+    (ctx as any).exportDocument = async (format: ExportFormat, doc: unknown, diagrams: Record<string, string>) => {
+      try {
+        await exportDocument(document.uri, format, doc, diagrams, readSettings().chromePath);
+      } catch (e) {
+        void vscode.window.showErrorMessage(`Flow Editor export failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    };
+
     const subs = [
       webview.onDidReceiveMessage((m: ToHost) => {
         Promise.resolve(route(m, ctx)).catch((e) => vscode.window.showErrorMessage(`Flow Editor: ${e instanceof Error ? e.message : String(e)}`));
@@ -62,7 +82,10 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
         if (d.uri.toString() === document.uri.toString()) post({ type: HostToWebview.SAVED });
       }),
     ];
-    panel.onDidDispose(() => subs.forEach((s) => s.dispose()));
+    panel.onDidDispose(() => {
+      subs.forEach((s) => s.dispose());
+      if (this.active === me) this.active = undefined;
+    });
   }
 
   private html(webview: vscode.Webview): string {

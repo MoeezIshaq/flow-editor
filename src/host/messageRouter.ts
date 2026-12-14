@@ -1,9 +1,10 @@
-import { ToHost, WebviewToHost } from '../shared/messages';
+import { ExportFormat, ToHost, WebviewToHost } from '../shared/messages';
 
 export interface HostContext {
   getText(): string;
   replaceText(next: string): Thenable<unknown> | void;
   postUpdate(markdown: string): void;
+  exportDocument(format: ExportFormat, doc: unknown, diagrams: Record<string, string>): Promise<void>;
 }
 
 export type Handler<T extends ToHost = ToHost> = (msg: T, ctx: HostContext) => void | Promise<void>;
@@ -15,6 +16,9 @@ export const handlers: Handlers = {
     await ctx.replaceText(m.markdown);
   },
   [WebviewToHost.SOURCE_REQUEST]: (_m, ctx) => ctx.postUpdate(ctx.getText()),
+  [WebviewToHost.EXPORT_PAYLOAD]: async (m, ctx) => {
+    await ctx.exportDocument(m.format, m.doc, m.diagrams);
+  },
 };
 
 /** Logic-free dispatch: one handler per message type. */

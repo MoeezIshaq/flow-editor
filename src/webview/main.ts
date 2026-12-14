@@ -1,5 +1,5 @@
 import { openDocument, DocumentSession } from '../core/document';
-import { MermaidCodeBlock } from './mermaidCodeBlock';
+import { MermaidCodeBlock, renderDiagramsForExport } from './mermaidCodeBlock';
 import { TocView } from './tocView';
 import { documentStats } from '../core/stats';
 import { outline } from '../core/outline';
@@ -8,6 +8,7 @@ import { tabularToMarkdown } from '../core/paste';
 import { sortTableByColumn } from '../core/tableOps';
 import { HostToWebview, ToHost, ToWebview, WebviewToHost } from '../shared/messages';
 import type { FlowSettings } from '../shared/settingsRegistry';
+import type { ExportFormat } from '../shared/messages';
 
 declare function acquireVsCodeApi(): { postMessage(m: ToHost): void };
 const vscode = acquireVsCodeApi();
@@ -120,6 +121,7 @@ function toggleSource(): void {
 window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
   const m = ev.data;
   if (m.type === HostToWebview.SETTINGS_UPDATE) applySettings(m.settings);
+  else if (m.type === HostToWebview.EXPORT_REQUEST) void exportNow(m.format);
   else if (m.type === HostToWebview.UPDATE && m.markdown !== lastSent) {
     baseUri = m.baseUri;
     if (sourceMode) {
@@ -216,3 +218,11 @@ document.addEventListener('paste', (ev) => {
   ev.preventDefault();
   session.editor.commands.insertContent(md, { contentType: 'markdown' });
 });
+
+async function exportNow(format: ExportFormat): Promise<void> {
+  if (!session) return;
+  const sources: string[] = [];
+  session.editor.state.doc.descendants((n) => { if (n.type.name === 'codeBlock' && n.attrs.language === 'mermaid') sources.push(n.textContent); });
+  const diagrams = await renderDiagramsForExport(sources);
+  post({ type: WebviewToHost.EXPORT_PAYLOAD, format, doc: session.editor.getJSON(), diagrams });
+}

@@ -30,6 +30,8 @@
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-highlight": "^3.35.2",
@@ -42,6 +44,7 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "@turbodocx/html-to-docx": "^1.24.0",
+    "@vscode/codicons": "^0.0.46-24",
     "3d-force-graph": "^1.80.3",
     "bpmn-js": "^18.33.1",
     "dictionary-en": "^4.0.0",

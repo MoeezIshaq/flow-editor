@@ -1,0 +1,17 @@
+html, body { margin: 0 !important; padding: 0 !important; } /* reason: VS Code injects 0 20px body padding into every webview */
+body { background: var(--color-bg); color: var(--color-fg); font: var(--fw-body) var(--fs-base)/var(--lh-base) var(--font-sans); -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+button { font: inherit; color: inherit; }
+.codicon { font-size: 16px; line-height: 1; display: inline-block; vertical-align: middle; }
+.ico { display: block; flex: none; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+
+/* window layout: sticky toolbar, then [document | properties panel] */
+#toolbar { position: sticky; top: 0; z-index: var(--z-sticky); }
+#layout { display: flex; align-items: stretch; min-height: calc(100vh - 41px); }
+#main { flex: 1; min-width: 0; background: var(--editor-bg); color: var(--editor-fg); position: relative; }
+#editor { max-width: var(--editor-width); margin: 0 auto; padding: var(--space-8) var(--space-32) 160px 48px; font-size: calc(16px * var(--editor-zoom)); }
+#info { text-align: right; font-size: var(--fs-sm); color: var(--color-fg-muted); padding: var(--space-12) var(--space-32) 0; }
+#source { width: calc(100% - 48px); margin: var(--space-16) 24px; min-height: 70vh; background: var(--color-bg-input); color: var(--color-fg); border: 1px solid var(--color-border); border-radius: var(--r-md); padding: var(--space-12); font: 13px/1.55 var(--font-mono); }
+#status { display: none; }

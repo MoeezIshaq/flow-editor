@@ -2,6 +2,7 @@ import { duplicateBlock, deleteBlock, moveBlock, currentBlockIndex } from '../co
 import { moveColumn, moveRow, clearCells, sortTableByColumn, tableToCsv } from '../core/tableOps';
 import { SLASH_ITEMS } from '../core/slash';
 import { slugify } from '../core/vault/text';
+import { D2_STARTER, DOT_STARTER, OFK_STARTER } from '../core/editors/templates';
 import { removeHardLineBreaks } from '../core/textOps';
 import { WebviewToHost } from '../shared/messages';
 import type { HostCommand } from '../shared/messages';
@@ -24,6 +25,7 @@ const insertSlash = (label: string) => {
   const c = editor().chain().focus();
   typeof it === 'string' ? c.insertContent(it, { contentType: 'markdown' }).run() : c.insertContent(it).run();
 };
+const insertFence = (lang: string, body: string) => void editor().chain().focus().insertContent(`\`\`\`${lang}\n${body}\`\`\`\n`, { contentType: 'markdown' }).run();
 const CALLOUT = (kind: string) => () => editor().chain().focus().wrapIn('alert', { kind }).run();
 
 export async function copyAsMarkdown(): Promise<void> {
@@ -59,7 +61,13 @@ const RUNS: Record<string, Run> = {
   'insert-mermaid': () => insertSlash('Mermaid diagram'), 'insert-vega-lite': () => insertSlash('Vega-Lite chart'),
   table: (a) => (a ? openTablePicker(a, (cols, rows) => editor().chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run(), () => hooks.openTableSize())
     : void editor().chain().focus().insertTable({ rows: 2, cols: 3, withHeaderRow: true }).run()),
-  'insert-spreadsheet': () => editor().chain().focus().insertContent('```spreadsheet\npath: data.xlsx\nname: Spreadsheet\n```\n', { contentType: 'markdown' }).run(),
+  'insert-spreadsheet': () => post({ type: WebviewToHost.CREATE_FILE, kind: 'spreadsheet' }),
+  'insert-drawing': () => post({ type: WebviewToHost.CREATE_FILE, kind: 'drawing' }),
+  'insert-bpmn': () => post({ type: WebviewToHost.CREATE_FILE, kind: 'bpmn' }),
+  'insert-openflow-canvas': () => post({ type: WebviewToHost.CREATE_FILE, kind: 'openflow' }),
+  'insert-openflow-diagram': () => insertFence('ofk', OFK_STARTER),
+  'insert-d2': () => insertFence('d2', D2_STARTER),
+  'insert-dot': () => insertFence('dot', DOT_STARTER),
   'insert-panel': () => insertSlash('Panels'), link: () => hooks.openLinkDialog(), 'wiki-link': () => void editor().chain().focus().insertContent('[[').run(), toc: () => insertSlash('Table of contents'),
   bold: () => editor().chain().focus().toggleBold().run(), italic: () => editor().chain().focus().toggleItalic().run(),
   underline: () => editor().chain().focus().toggleUnderline().run(), strike: () => editor().chain().focus().toggleStrike().run(),

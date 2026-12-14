@@ -40,6 +40,7 @@ const P: Record<string, string> = {
   'table-column-delete': '<rect x="5" y="3" width="9" height="18" rx="1.5"/><path d="M9.5 3v18M17 12h4"/>',
   'sort-az': '<path d="M4 8l3-4 3 4M7 4v10M14 6h6l-6 6h6M14 15h3l1.5 4M20 15h-3l-1.5 4"/>',
   'sort-za': '<path d="M4 16l3 4 3-4M7 20V10M14 6h6l-6 6h6M14 15h3l1.5 4M20 15h-3l-1.5 4"/>',
+  cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8l11 11M8.5 16L20 5"/>',
   grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
 };
 

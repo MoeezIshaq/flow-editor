@@ -54,7 +54,7 @@ describe('router: preview and open as text', () => {
   it('delegates both to the host', async () => {
     const calls: string[] = [];
     const c = { getText: () => '', replaceText() {}, postUpdate() {}, exportDocument: async () => {}, openLink: async () => {}, saveImage: async () => {}, runCommand: async () => {},
-      previewLink: async (t: string) => void calls.push('preview:' + t), stats: () => {}, openAsText: async (t: string) => void calls.push('text:' + t) } as unknown as HostContext;
+      previewLink: async (t: string) => void calls.push('preview:' + t), stats: () => {}, createFile: async () => {}, renderDiagram: async () => {}, sheetData: async () => {}, openAsText: async (t: string) => void calls.push('text:' + t) } as unknown as HostContext;
     await route({ type: 'PREVIEW_REQUEST', target: './a.ts' }, c);
     await route({ type: 'OPEN_AS_TEXT', target: './a.ts' }, c);
     expect(calls).toEqual(['preview:./a.ts', 'text:./a.ts']);

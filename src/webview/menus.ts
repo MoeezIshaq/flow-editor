@@ -86,7 +86,7 @@ export function contextEntries(spell?: { word: string; suggestions: string[]; re
     out.push({ type: 'sep' }, { label: 'Ignore all', icon: 'eye-closed', run: spell.ignore }, { label: 'Add to dictionary', icon: 'add', run: spell.add }, { type: 'sep' });
   }
   const sel = !editor().state.selection.empty;
-  out.push({ label: 'Cut', icon: 'scissors', shortcut: 'Mod+X', disabled: !sel, run: () => void document.execCommand('cut') },
+  out.push({ label: 'Cut', icon: 'gap:cut', shortcut: 'Mod+X', disabled: !sel, run: () => void document.execCommand('cut') },
     { label: 'Copy', icon: 'copy', shortcut: 'Mod+C', disabled: !sel, run: () => void document.execCommand('copy') },
     { label: 'Paste', icon: 'clippy', shortcut: 'Mod+V', run: () => void navigator.clipboard.readText().then((t) => editor().chain().focus().insertContent(t).run()) },
     { type: 'sep' }, entry('copy-markdown', { disabled: !sel, reason: sel ? undefined : 'Select text first' }), entry('paste-markdown'), { type: 'sep' });

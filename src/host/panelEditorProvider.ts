@@ -1,21 +1,10 @@
 import * as vscode from 'vscode';
-import { execFile } from 'child_process';
 import { randomBytes } from 'crypto';
 import { basename, extname } from 'path';
 import { PanelKind, PanelToHost, PanelToWebview } from '../shared/panelMessages';
-import { runTool, Exec } from '../core/editors/externalTool';
+import { renderDiagramText } from './diagramTools';
 import { minimalEdit } from './minimalEdit';
 
-const exec: Exec = (cmd, args, o) =>
-  new Promise((resolve, reject) => {
-    const child = execFile(cmd, args, { timeout: o.timeoutMs, maxBuffer: o.maxBuffer }, (err, stdout, stderr) => {
-      if (err) return reject(Object.assign(err, { stderr }));
-      resolve({ stdout });
-    });
-    child.stdin?.end(o.input);
-  });
-
-/** Text-based file editors that share one webview bundle. */
 export function panelHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
   const nonce = randomBytes(16).toString('base64');
   const uri = (f: string) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', f));
@@ -67,17 +56,7 @@ export class PanelEditorProvider implements vscode.CustomTextEditorProvider {
   }
 
   private render(file: string, text: string) {
-    const cfg = vscode.workspace.getConfiguration('flowEditor');
-    const ext = extname(file).toLowerCase();
-    const isD2 = ext === '.d2';
-    return runTool({
-      exec,
-      cmd: isD2 ? cfg.get<string>('tools.d2Path') || 'd2' : cfg.get<string>('tools.dotPath') || 'dot',
-      args: isD2 ? ['-', '-'] : ['-Tsvg'],
-      input: text,
-      timeoutMs: 20_000,
-      maxBytes: 20 * 1024 * 1024,
-    });
+    return renderDiagramText(extname(file).toLowerCase() === '.d2' ? 'd2' : 'dot', text);
   }
 }
 

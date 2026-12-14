@@ -1,10 +1,13 @@
 import CodeBlock from '@tiptap/extension-code-block';
 import mermaid from 'mermaid';
 import { vegaLiteToSvg } from '../core/editors/vega';
+import { ofkToMermaid } from '../core/editors/ofk';
+import { renderRemote } from './remote';
 import { ic } from './icons';
 import { notify } from './components/notify';
 
-export const CODE_LANGUAGES: [string, string][] = [['', 'Plain text'], ['javascript', 'JavaScript'], ['typescript', 'TypeScript'], ['python', 'Python'], ['bash', 'Bash'], ['json', 'JSON'], ['markdown', 'Markdown'], ['css', 'CSS'], ['html', 'HTML'], ['sql', 'SQL'], ['java', 'Java'], ['go', 'Go'], ['rust', 'Rust'], ['mermaid', 'Mermaid'], ['vega-lite', 'Vega-Lite']];
+export const CODE_LANGUAGES: [string, string][] = [['', 'Plain text'], ['javascript', 'JavaScript'], ['typescript', 'TypeScript'], ['python', 'Python'], ['bash', 'Bash'], ['json', 'JSON'], ['markdown', 'Markdown'], ['css', 'CSS'], ['html', 'HTML'], ['sql', 'SQL'], ['java', 'Java'], ['go', 'Go'], ['rust', 'Rust'], ['mermaid', 'Mermaid'], ['vega-lite', 'Vega-Lite'], ['d2', 'D2'], ['dot', 'Graphviz dot'], ['ofk', 'OpenFlowKit']];
+export const DIAGRAM_LANGS = new Set(['mermaid', 'vega-lite', 'd2', 'dot', 'graphviz', 'ofk']);
 
 mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
 let seq = 0;
@@ -42,7 +45,7 @@ export const MermaidCodeBlock = CodeBlock.extend({
       dom.appendChild(tb);
 
       const render = async (n: typeof node) => {
-        const isMermaid = n.attrs.language === 'mermaid' || n.attrs.language === 'vega-lite';
+        const isMermaid = DIAGRAM_LANGS.has(n.attrs.language);
         editBtn.style.display = isMermaid ? '' : 'none';
         lang.value = n.attrs.language ?? '';
         preview.style.display = isMermaid && !editing ? 'block' : 'none';
@@ -53,7 +56,7 @@ export const MermaidCodeBlock = CodeBlock.extend({
           preview.innerHTML = svg;
           preview.classList.remove('error');
         } catch (e) {
-          preview.textContent = `Mermaid error: ${(e as Error).message.split('\n')[0]}`;
+          preview.textContent = `${n.attrs.language === 'd2' || n.attrs.language === 'dot' ? 'Diagram' : 'Mermaid'} error: ${(e as Error).message.split('\n')[0]}`;
           preview.classList.add('error');
         }
       };
@@ -87,6 +90,8 @@ async function renderDiagram(lang: string, src: string, id: string): Promise<str
     if (!r.ok) throw new Error(r.error);
     return r.svg;
   }
+  if (lang === 'd2' || lang === 'dot' || lang === 'graphviz') return renderRemote(lang, src);
+  if (lang === 'ofk') return (await mermaid.render(id, ofkToMermaid(src))).svg;
   return (await mermaid.render(id, src)).svg;
 }
 

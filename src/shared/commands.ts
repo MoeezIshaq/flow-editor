@@ -39,10 +39,16 @@ export const COMMANDS: Command[] = [
   c('insert-emoji', 'Insert emoji', 'Media', 'smiley', 'blockMenu,slash,context'),
   // Diagrams
   c('insert-mermaid', 'Insert Mermaid diagram', 'Diagrams', 'type-hierarchy', 'blockMenu,slash', { keywords: ['chart', 'flow'] }),
+  c('insert-drawing', 'Insert drawing', 'Diagrams', 'edit', 'blockMenu,slash', { description: 'Creates a .excalidraw.svg and opens its editor', keywords: ['excalidraw', 'sketch'] }),
+  c('insert-bpmn', 'Insert BPMN diagram', 'Diagrams', 'server-process', 'blockMenu,slash', { description: 'Creates a .bpmn file and opens its editor', keywords: ['process'] }),
+  c('insert-openflow-diagram', 'Insert OpenFlow diagram', 'Diagrams', 'circuit-board', 'blockMenu,slash', { keywords: ['ofk', 'architecture'] }),
+  c('insert-openflow-canvas', 'Insert OpenFlow canvas', 'Diagrams', 'project', 'blockMenu,slash', { description: 'Creates a .ofk canvas file', keywords: ['ofk'] }),
+  c('insert-d2', 'Insert D2 diagram', 'Diagrams', 'symbol-structure', 'blockMenu,slash', { keywords: ['d2lang'] }),
+  c('insert-dot', 'Insert dot diagram', 'Diagrams', 'graph-scatter', 'blockMenu,slash', { keywords: ['graphviz'] }),
   c('insert-vega-lite', 'Insert Vega-Lite chart', 'Diagrams', 'graph', 'blockMenu,slash', { keywords: ['plot'] }),
   // Data
   c('table', 'Insert table', 'Data', 'table', 'toolbar,blockMenu,slash', { keywords: ['grid'] }),
-  c('insert-spreadsheet', 'Insert spreadsheet', 'Data', 'symbol-numeric', 'blockMenu,slash'),
+  c('insert-spreadsheet', 'Insert spreadsheet', 'Data', 'symbol-numeric', 'blockMenu,slash', { description: 'Creates a real .xlsx file and shows it as a card', keywords: ['excel', 'sheet', 'xlsx'] }),
   c('insert-panel', 'Insert panel', 'Data', 'layout', 'blockMenu,slash', { keywords: ['cards', 'columns'] }),
   // References
   c('link', 'Insert link', 'References', 'link', 'toolbar,selection,blockMenu,slash,context', { shortcut: 'Mod+K' }),

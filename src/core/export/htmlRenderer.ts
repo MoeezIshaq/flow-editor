@@ -21,7 +21,7 @@ const safeInlineHtml = (html: string): string => {
   return m && SAFE_TAGS.has(m[2].toLowerCase()) ? `<${m[1]}${m[2].toLowerCase()}>` : ''; // attributes are dropped
 };
 
-export const DIAGRAM_LANGS = new Set(['mermaid', 'vega-lite']);
+export const DIAGRAM_LANGS = new Set(['mermaid', 'vega-lite', 'd2', 'dot', 'graphviz', 'ofk']);
 
 export const NODE_RENDERERS: Record<string, NodeFn> = {
   doc: (_n, inner) => inner,

@@ -7,11 +7,15 @@ import { EchoTracker } from './echoTracker';
 import { readSettings } from './extensionConfig';
 import { PREFIX } from '../shared/settingsRegistry';
 import { exportDocument } from './exporter';
+import { renderDiagramText } from './diagramTools';
+import { newFile } from '../core/editors/templates';
+import { readWorkbook } from '../core/editors/xlsx';
+import { parseTable } from '../core/editors/sheet';
 import { SHELL_HTML } from '../shared/shell';
 import { resolveLinkTarget } from '../core/links';
 import { previewKind, previewSnippet } from '../core/preview';
 import { isOversize, relativeMediaPath, resolveMediaDir, safeFileName, uniqueName } from '../core/media';
-import { HOST_COMMANDS, ExportFormat, LinkPreview } from '../shared/messages';
+import { HOST_COMMANDS, ExportFormat, LinkPreview, SheetData } from '../shared/messages';
 
 export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
   static readonly viewType = 'flowEditor.markdown';
@@ -112,6 +116,45 @@ export class FlowEditorProvider implements vscode.CustomTextEditorProvider {
     };
 
     ctx.stats = (words: number, readingMinutes: number) => { writing.text = `$(pencil) ${words} words \u00b7 ${readingMinutes} min`; writing.tooltip = 'Writing: word count and reading time'; writing.show(); };
+    ctx.createFile = async (kind: import('../core/editors/templates').NewFileKind) => {
+      try {
+        const settings = readSettings();
+        const ws = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? vscode.Uri.joinPath(document.uri, '..').fsPath;
+        const dir = vscode.Uri.file(resolveMediaDir({ mode: settings.mediaPathBase as any, docPath: document.uri.fsPath, workspace: ws, mediaPath: settings.mediaPath }));
+        await vscode.workspace.fs.createDirectory(dir);
+        const taken = new Set((await vscode.workspace.fs.readDirectory(dir)).map(([n]) => n));
+        const f = await newFile(kind, taken);
+        const uri = vscode.Uri.joinPath(dir, f.fileName);
+        await vscode.workspace.fs.writeFile(uri, f.bytes);
+        const rel = relativeMediaPath(document.uri.fsPath, uri.fsPath).replace(/\\/g, '/');
+        post({ type: HostToWebview.FILE_CREATED, kind, path: rel, name: f.fileName.replace(/\.[^.]+(\.svg)?$/, '') });
+        await vscode.commands.executeCommand('vscode.open', uri); // opens its editor immediately
+      } catch (e) {
+        void vscode.window.showErrorMessage(`Flow Editor: could not create the file. ${e instanceof Error ? e.message : String(e)}`);
+      }
+    };
+    ctx.renderDiagram = async (id: number, lang: string, source: string) => {
+      const kind = lang === 'd2' ? 'd2' : 'dot';
+      const r = await renderDiagramText(kind, source);
+      post(r.ok ? { type: HostToWebview.DIAGRAM_RESULT, id, ok: true, svg: r.output } : { type: HostToWebview.DIAGRAM_RESULT, id, ok: false, error: r.error });
+    };
+    ctx.sheetData = async (path: string) => {
+      let data: SheetData;
+      try {
+        const { t, uri } = await this.resolve(document, path);
+        if (t.kind === 'missing' || !uri) data = { ok: false, error: 'Linked file not found.', missing: true };
+        else {
+          const bytes = await vscode.workspace.fs.readFile(uri);
+          const ext = uri.fsPath.split('.').pop()!.toLowerCase();
+          const sheets = ext === 'xlsx' ? await readWorkbook(bytes) : [{ name: uri.fsPath.split('/').pop()!, rows: parseTable(new TextDecoder().decode(bytes), ext === 'tsv' ? '\t' : ',') }];
+          const first = sheets[0];
+          data = { ok: true, sheet: first.name, rows: first.rows.slice(0, 500).map((r) => r.slice(0, 30)), totalRows: first.rows.length, truncated: first.rows.length > 500 };
+        }
+      } catch (e) {
+        data = { ok: false, error: e instanceof Error ? e.message : String(e) };
+      }
+      post({ type: HostToWebview.SHEET_DATA, path, data });
+    };
     ctx.openLink = (target: string) => this.openLink(document, target);
     ctx.openAsText = (target: string) => this.openAsText(document, target);
     ctx.previewLink = async (target: string) => {

@@ -8,6 +8,8 @@ import { mountPdf } from './pdfView';
 import { openDocument } from '../core/document';
 import { renderHtml } from '../core/export/htmlRenderer';
 import { vegaLiteToSvg } from '../core/editors/vega';
+import { ofkToMermaid } from '../core/editors/ofk';
+import mermaid from 'mermaid';
 import '@vscode/codicons/dist/codicon.css';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
@@ -165,6 +167,38 @@ async function vega(text: string): Promise<void> {
   }
 }
 
+mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
+let ofkSeq = 0;
+let ofkTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** OpenFlow canvas (.ofk): the text DSL on the left, the rendered diagram on the right; edits save back to the file. */
+function ofkEditor(text: string): void {
+  if (document.getElementById('ofk-src')) { const ta = document.getElementById('ofk-src') as HTMLTextAreaElement; if (ta.value !== text) { ta.value = text; void drawOfk(ta.value); } return; }
+  root.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'ofk-split';
+  const ta = document.createElement('textarea');
+  ta.id = 'ofk-src';
+  ta.value = text;
+  ta.setAttribute('aria-label', 'OpenFlow source');
+  const out = document.createElement('div');
+  out.id = 'ofk-out';
+  wrap.append(ta, out);
+  root.appendChild(wrap);
+  ta.oninput = () => { change(ta.value); clearTimeout(ofkTimer); ofkTimer = setTimeout(() => void drawOfk(ta.value), 250); };
+  void drawOfk(text);
+}
+async function drawOfk(src: string): Promise<void> {
+  const out = document.getElementById('ofk-out')!;
+  try {
+    out.classList.remove('error');
+    out.innerHTML = (await mermaid.render(`ofk${++ofkSeq}`, ofkToMermaid(src))).svg;
+  } catch (e) {
+    out.classList.add('error');
+    out.textContent = `Could not draw this diagram: ${(e as Error).message.split('\n')[0]}`;
+  }
+}
+
 let drawn = false;
 let modeler: BpmnModeler | null = null;
 let lastXml = '';
@@ -206,6 +240,7 @@ window.addEventListener('message', (ev: MessageEvent<PanelToWebview>) => {
   else if (m.kind === 'graph') graph(m.text);
   else if (m.kind === 'vega') void vega(m.text);
   else if (m.kind === 'xlsx') xlsxView(m.text);
+  else if (m.kind === 'ofk') ofkEditor(m.text);
   else if (m.kind === 'pdf') void mountPdf(root, m.data ?? '', m.workerUri ?? '', m.preRenderPages ?? 3);
   else if (m.kind === 'presentation') presentation(m.slides ?? [], m.present ?? { fontSize: 1, widthPct: 100 });
   else if (m.kind === 'excalidraw') { if (!drawn) { drawn = true; root.innerHTML = ''; mountExcalidraw(root, m.fileName, m.text, change); } }

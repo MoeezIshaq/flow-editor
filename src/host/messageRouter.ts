@@ -9,6 +9,9 @@ export interface HostContext {
   runCommand(command: string): Promise<void>;
   previewLink(target: string): Promise<void>;
   stats(words: number, readingMinutes: number): void;
+  createFile(kind: import('../core/editors/templates').NewFileKind): Promise<void>;
+  renderDiagram(id: number, lang: string, source: string): Promise<void>;
+  sheetData(path: string): Promise<void>;
   openAsText(target: string): Promise<void>;
   exportDocument(format: ExportFormat, doc: unknown, diagrams: Record<string, string>): Promise<void>;
 }
@@ -22,6 +25,15 @@ export const handlers: Handlers = {
     await ctx.replaceText(m.markdown);
   },
   [WebviewToHost.SOURCE_REQUEST]: (_m, ctx) => ctx.postUpdate(ctx.getText()),
+  [WebviewToHost.CREATE_FILE]: async (m, ctx) => {
+    await ctx.createFile(m.kind);
+  },
+  [WebviewToHost.RENDER_DIAGRAM]: async (m, ctx) => {
+    await ctx.renderDiagram(m.id, m.lang, m.source);
+  },
+  [WebviewToHost.SHEET_REQUEST]: async (m, ctx) => {
+    await ctx.sheetData(m.path);
+  },
   [WebviewToHost.STATS]: (m, ctx) => ctx.stats(m.words, m.readingMinutes),
   [WebviewToHost.PREVIEW_REQUEST]: async (m, ctx) => {
     await ctx.previewLink(m.target);

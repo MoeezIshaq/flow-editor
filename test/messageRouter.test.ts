@@ -13,6 +13,9 @@ const ctx = (text: string) => {
     runCommand: async (c) => void calls.push('cmd:' + c),
     previewLink: async () => {},
     stats: () => {},
+    createFile: async (k) => void calls.push('create:' + k),
+    renderDiagram: async (id, l) => void calls.push(`render:${id}:${l}`),
+    sheetData: async (pth) => void calls.push('sheet:' + pth),
     openAsText: async () => {},
   };
   return { c, calls };
@@ -41,5 +44,12 @@ describe('message router', () => {
     const { c, calls } = ctx('x');
     await route({ type: 'RUN_COMMAND', command: 'save' }, c);
     expect(calls).toEqual(['cmd:save']);
+  });
+  it('CREATE_FILE, RENDER_DIAGRAM and SHEET_REQUEST reach the host', async () => {
+    const { c, calls } = ctx('x');
+    await route({ type: 'CREATE_FILE', kind: 'spreadsheet' }, c);
+    await route({ type: 'RENDER_DIAGRAM', id: 4, lang: 'd2', source: 'a -> b' }, c);
+    await route({ type: 'SHEET_REQUEST', path: 'data.xlsx' }, c);
+    expect(calls).toEqual(['create:spreadsheet', 'render:4:d2', 'sheet:data.xlsx']);
   });
 });

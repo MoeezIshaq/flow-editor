@@ -17,6 +17,9 @@ import { MermaidCodeBlock, renderDiagramsForExport } from './mermaidCodeBlock';
 import { SpellCheck } from './spellcheck';
 import { $, S, editor, post } from './state';
 import { TocView } from './tocView';
+import { FileCardView } from './fileCardView';
+import { diagramResult, sheetResult } from './remote';
+import { DIAGRAM_LANGS } from './mermaidCodeBlock';
 import { layout, renderToolbar, setDirty } from './toolbar';
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -30,7 +33,7 @@ function load(markdown: string): void {
   S.session?.editor.destroy();
   const host = $('editor');
   host.innerHTML = '';
-  S.session = openDocument(markdown, host, { resolveImageSrc, codeBlock: MermaidCodeBlock, overrides: [TocView], extra: [SpellCheck, Typography, FindHighlight], imageResize: true, tableResize: true });
+  S.session = openDocument(markdown, host, { resolveImageSrc, codeBlock: MermaidCodeBlock, overrides: [TocView, FileCardView], extra: [SpellCheck, Typography, FindHighlight], imageResize: true, tableResize: true });
   const e = S.session.editor;
   e.on('selectionUpdate', () => { updateSelectionBar(); updateSuggest(); });
   e.on('update', () => {
@@ -89,7 +92,7 @@ hooks.toggleInspector = () => { $('inspector').classList.toggle('closed'); rende
 async function exportNow(format: ExportFormat): Promise<void> {
   if (!S.session) return;
   const sources: { lang: string; src: string }[] = [];
-  S.session.editor.state.doc.descendants((n) => { if (n.type.name === 'codeBlock' && (n.attrs.language === 'mermaid' || n.attrs.language === 'vega-lite')) sources.push({ lang: n.attrs.language, src: n.textContent }); });
+  S.session.editor.state.doc.descendants((n) => { if (n.type.name === 'codeBlock' && DIAGRAM_LANGS.has(n.attrs.language)) sources.push({ lang: n.attrs.language, src: n.textContent }); });
   post({ type: WebviewToHost.EXPORT_PAYLOAD, format, doc: S.session.editor.getJSON(), diagrams: await renderDiagramsForExport(sources) });
 }
 hooks.exportDoc = (f) => void exportNow(f);
@@ -149,6 +152,12 @@ window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
   if (m.type === HostToWebview.SETTINGS_UPDATE) applySettings(m.settings);
   else if (m.type === HostToWebview.NOTES) S.noteNames = m.names;
   else if (m.type === HostToWebview.DIRTY) setDirty(m.dirty);
+  else if (m.type === HostToWebview.DIAGRAM_RESULT) diagramResult(m.id, m.ok, m.svg, m.error);
+  else if (m.type === HostToWebview.SHEET_DATA) sheetResult(m.path, m.data);
+  else if (m.type === HostToWebview.FILE_CREATED) {
+    const md = m.kind === 'spreadsheet' ? `\`\`\`spreadsheet\npath: ${m.path}\nname: ${m.name}\n\`\`\`\n` : `![${m.name}](${m.path})\n`;
+    S.session?.editor.chain().focus().insertContent(md, { contentType: 'markdown' }).run();
+  }
   else if (m.type === HostToWebview.PREVIEW) showPreview(m.target, m.preview);
   else if (m.type === HostToWebview.IMAGE_SAVED) {
     S.session?.editor.chain().focus().setImage({ src: m.src, alt: m.alt }).run();

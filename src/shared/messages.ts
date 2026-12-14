@@ -1,7 +1,8 @@
 import type { FlowSettings } from './settingsRegistry';
+import type { NewFileKind } from '../core/editors/templates';
 /** Typed host <-> webview contract. Never post raw strings; use these types. */
-export const WebviewToHost = { READY: 'READY', EDIT: 'EDIT', SOURCE_REQUEST: 'SOURCE_REQUEST', EXPORT_PAYLOAD: 'EXPORT_PAYLOAD', OPEN_LINK: 'OPEN_LINK', IMAGE_UPLOAD: 'IMAGE_UPLOAD', RUN_COMMAND: 'RUN_COMMAND', PREVIEW_REQUEST: 'PREVIEW_REQUEST', STATS: 'STATS', OPEN_AS_TEXT: 'OPEN_AS_TEXT' } as const;
-export const HostToWebview = { UPDATE: 'UPDATE', SAVED: 'SAVED', SETTINGS_UPDATE: 'SETTINGS_UPDATE', EXPORT_REQUEST: 'EXPORT_REQUEST', NOTES: 'NOTES', IMAGE_SAVED: 'IMAGE_SAVED', PREVIEW: 'PREVIEW', DIRTY: 'DIRTY' } as const;
+export const WebviewToHost = { READY: 'READY', EDIT: 'EDIT', SOURCE_REQUEST: 'SOURCE_REQUEST', EXPORT_PAYLOAD: 'EXPORT_PAYLOAD', OPEN_LINK: 'OPEN_LINK', IMAGE_UPLOAD: 'IMAGE_UPLOAD', RUN_COMMAND: 'RUN_COMMAND', PREVIEW_REQUEST: 'PREVIEW_REQUEST', STATS: 'STATS', CREATE_FILE: 'CREATE_FILE', RENDER_DIAGRAM: 'RENDER_DIAGRAM', SHEET_REQUEST: 'SHEET_REQUEST', OPEN_AS_TEXT: 'OPEN_AS_TEXT' } as const;
+export const HostToWebview = { UPDATE: 'UPDATE', SAVED: 'SAVED', SETTINGS_UPDATE: 'SETTINGS_UPDATE', EXPORT_REQUEST: 'EXPORT_REQUEST', NOTES: 'NOTES', IMAGE_SAVED: 'IMAGE_SAVED', PREVIEW: 'PREVIEW', DIRTY: 'DIRTY', FILE_CREATED: 'FILE_CREATED', DIAGRAM_RESULT: 'DIAGRAM_RESULT', SHEET_DATA: 'SHEET_DATA' } as const;
 
 export type ToHost =
   | { type: typeof WebviewToHost.READY }
@@ -12,6 +13,9 @@ export type ToHost =
   | { type: typeof WebviewToHost.RUN_COMMAND; command: HostCommand }
   | { type: typeof WebviewToHost.PREVIEW_REQUEST; target: string }
   | { type: typeof WebviewToHost.STATS; words: number; readingMinutes: number }
+  | { type: typeof WebviewToHost.CREATE_FILE; kind: NewFileKind }
+  | { type: typeof WebviewToHost.RENDER_DIAGRAM; id: number; lang: string; source: string }
+  | { type: typeof WebviewToHost.SHEET_REQUEST; path: string }
   | { type: typeof WebviewToHost.OPEN_AS_TEXT; target: string }
   | { type: typeof WebviewToHost.EXPORT_PAYLOAD; format: ExportFormat; doc: unknown; diagrams: Record<string, string> };
 
@@ -23,6 +27,9 @@ export type ToWebview =
   | { type: typeof HostToWebview.NOTES; names: string[] }
   | { type: typeof HostToWebview.PREVIEW; target: string; preview: LinkPreview }
   | { type: typeof HostToWebview.DIRTY; dirty: boolean }
+  | { type: typeof HostToWebview.FILE_CREATED; kind: NewFileKind; path: string; name: string }
+  | { type: typeof HostToWebview.DIAGRAM_RESULT; id: number; ok: boolean; svg?: string; error?: string }
+  | { type: typeof HostToWebview.SHEET_DATA; path: string; data: SheetData }
   | { type: typeof HostToWebview.IMAGE_SAVED; src: string; alt: string; warning?: string };
 
 export type ExportFormat = 'html' | 'pdf' | 'docx';
@@ -45,3 +52,5 @@ export type LinkPreview =
   | { kind: 'url'; url: string }
   | { kind: 'missing'; target: string }
   | { kind: 'blocked' };
+
+export type SheetData = { ok: true; sheet: string; rows: string[][]; totalRows: number; truncated: boolean } | { ok: false; error: string; missing?: boolean };

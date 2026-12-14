@@ -1,0 +1,65 @@
+import { openDocument, DocumentSession } from '../core/document';
+import { HostToWebview, ToHost, ToWebview, WebviewToHost } from '../shared/messages';
+
+declare function acquireVsCodeApi(): { postMessage(m: ToHost): void };
+const vscode = acquireVsCodeApi();
+const post = (m: ToHost) => vscode.postMessage(m);
+
+let session: DocumentSession | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let lastSent: string | undefined;
+
+function load(markdown: string): void {
+  session?.editor.destroy();
+  const el = document.getElementById('editor')!;
+  el.innerHTML = '';
+  session = openDocument(markdown, el);
+  session.editor.on('update', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      lastSent = session!.serialize();
+      post({ type: WebviewToHost.EDIT, markdown: lastSent });
+    }, 300);
+  });
+  renderToolbar();
+}
+
+type Cmd = [label: string, title: string, run: () => void];
+function renderToolbar(): void {
+  const e = session!.editor;
+  const chain = () => e.chain().focus();
+  const cmds: Cmd[] = [
+    ['B', 'Bold', () => chain().toggleBold().run()],
+    ['I', 'Italic', () => chain().toggleItalic().run()],
+    ['U', 'Underline', () => chain().toggleUnderline().run()],
+    ['S', 'Strikethrough', () => chain().toggleStrike().run()],
+    ['</>', 'Inline code', () => chain().toggleCode().run()],
+    ['H1', 'Heading 1', () => chain().toggleHeading({ level: 1 }).run()],
+    ['H2', 'Heading 2', () => chain().toggleHeading({ level: 2 }).run()],
+    ['H3', 'Heading 3', () => chain().toggleHeading({ level: 3 }).run()],
+    ['•', 'Bullet list', () => chain().toggleBulletList().run()],
+    ['1.', 'Numbered list', () => chain().toggleOrderedList().run()],
+    ['☑', 'Task list', () => chain().toggleTaskList().run()],
+    ['❝', 'Quote', () => chain().toggleBlockquote().run()],
+    ['{ }', 'Code block', () => chain().toggleCodeBlock().run()],
+    ['―', 'Divider', () => chain().setHorizontalRule().run()],
+    ['▦', 'Table', () => chain().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()],
+    ['↶', 'Undo', () => chain().undo().run()],
+    ['↷', 'Redo', () => chain().redo().run()],
+  ];
+  const bar = document.getElementById('toolbar')!;
+  bar.innerHTML = '';
+  for (const [label, title, run] of cmds) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.title = title;
+    b.onmousedown = (ev) => ev.preventDefault();
+    b.onclick = run;
+    bar.appendChild(b);
+  }
+}
+
+window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
+  if (ev.data.type === HostToWebview.UPDATE && ev.data.markdown !== lastSent) load(ev.data.markdown);
+});
+post({ type: WebviewToHost.READY });

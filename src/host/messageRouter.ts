@@ -1,0 +1,23 @@
+import { ToHost, WebviewToHost } from '../shared/messages';
+
+export interface HostContext {
+  getText(): string;
+  replaceText(next: string): Thenable<unknown> | void;
+  postUpdate(markdown: string): void;
+}
+
+export type Handler<T extends ToHost = ToHost> = (msg: T, ctx: HostContext) => void | Promise<void>;
+export type Handlers = { [K in ToHost['type']]: Handler<Extract<ToHost, { type: K }>> };
+
+export const handlers: Handlers = {
+  [WebviewToHost.READY]: (_m, ctx) => ctx.postUpdate(ctx.getText()),
+  [WebviewToHost.EDIT]: async (m, ctx) => {
+    await ctx.replaceText(m.markdown);
+  },
+  [WebviewToHost.SOURCE_REQUEST]: (_m, ctx) => ctx.postUpdate(ctx.getText()),
+};
+
+/** Logic-free dispatch: one handler per message type. */
+export function route(msg: ToHost, ctx: HostContext): void | Promise<void> {
+  return (handlers[msg.type] as Handler)(msg, ctx);
+}

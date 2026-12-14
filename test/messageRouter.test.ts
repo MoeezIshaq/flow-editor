@@ -1,0 +1,28 @@
+import { route, handlers, HostContext } from '../src/host/messageRouter';
+import { WebviewToHost } from '../src/shared/messages';
+
+const ctx = (text: string) => {
+  const calls: string[] = [];
+  const c: HostContext = {
+    getText: () => text,
+    replaceText: (n) => void calls.push('replace:' + n),
+    postUpdate: (m) => void calls.push('update:' + m),
+  };
+  return { c, calls };
+};
+
+describe('message router', () => {
+  it('has a handler for every webview->host message type', () => {
+    expect(Object.keys(handlers).sort()).toEqual(Object.values(WebviewToHost).sort());
+  });
+  it('READY sends the current document to the webview', async () => {
+    const { c, calls } = ctx('# hi\n');
+    await route({ type: 'READY' }, c);
+    expect(calls).toEqual(['update:# hi\n']);
+  });
+  it('EDIT writes the markdown to the document', async () => {
+    const { c, calls } = ctx('old');
+    await route({ type: 'EDIT', markdown: 'new' }, c);
+    expect(calls).toEqual(['replace:new']);
+  });
+});

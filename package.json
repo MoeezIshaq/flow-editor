@@ -10,7 +10,8 @@
   "main": "./dist/extension.js",
   "scripts": {
     "test": "jest",
-    "build": "node esbuild.mjs"
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
@@ -32,5 +33,23 @@
     "@tiptap/markdown": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2"
+  },
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "flowEditor.markdown",
+        "displayName": "Flow Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
   }
 }

@@ -30,11 +30,11 @@ export const extensions = [
   Markdown,
 ];
 
-export function openDocument(source: string): DocumentSession {
+export function openDocument(source: string, element: HTMLElement = document.createElement('div')): DocumentSession {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const markdown = source.replace(/\r\n/g, '\n');
   const editor = new Editor({
-    element: document.createElement('div'),
+    element,
     extensions,
     content: markdown,
     contentType: 'markdown',

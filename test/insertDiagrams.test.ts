@@ -134,6 +134,18 @@ describe('embedded spreadsheet', () => {
   });
 });
 
+describe('blank spreadsheet', () => {
+  it('still shows the full grid and toolbar, never an "empty" message', async () => {
+    msg({ type: 'FILE_CREATED', kind: 'spreadsheet', path: 'plan/blank.xlsx', name: 'blank' });
+    msg({ type: 'SHEET_DATA', path: 'plan/blank.xlsx', data: { ok: true, sheet: 'Sheet1', rows: [[]], sheets: [{ name: 'Sheet1', rows: [[]] }], totalRows: 1, truncated: false } });
+    await flush();
+    const card = document.querySelector('.file-card[data-path="plan/blank.xlsx"]') as HTMLElement;
+    expect(card.textContent).not.toMatch(/empty/i);
+    expect(card.querySelectorAll('.xl-col').length).toBeGreaterThanOrEqual(20);
+    expect(card.querySelector('.xl-toolbar')).toBeTruthy();
+  });
+});
+
 describe('App menu dark mode', () => {
   it('offers a Dark mode toggle in the three-dot menu that applies at once and asks the host to persist it', () => {
     const sentNow: any[] = [];

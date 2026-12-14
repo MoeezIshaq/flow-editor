@@ -48,7 +48,6 @@ export const FileCardView = FileCard.extend({
           body.appendChild(err);
           return;
         }
-        if (!data.rows.length || (data.rows.length === 1 && !data.rows[0].length)) { const e = el('div', 'ui-empty', 'This spreadsheet is empty.'); const o = el('button', 'ui-button ghost', 'Open empty'); o.onclick = open; e.appendChild(o); body.appendChild(e); return; }
         const host = el('div', 'xl-embed');
         body.appendChild(host);
         // Edits save straight back to the file (debounced); xlsx keeps its other sheets, csv/tsv have just the one.

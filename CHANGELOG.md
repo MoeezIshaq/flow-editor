@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-17
+- Excalidraw drawings use a plain sans-serif font by default, so they look the same in notes and in the editor.
+- Updated the extension description, keywords and README to cover the PDF and file viewers and Excalidraw.
+
 ## 0.1.0 - 2026-12-17
 - PDF viewer rebuilt like a native reader: thumbnails and outline sidebar, page navigation, zoom and fit modes, rotate, find with highlights, document properties, save a copy, open in the default app.
 - Open almost any file: Word `.docx`, images, audio, video, zip contents, text and code, and a hex view for other files. Use *Open With… → Flowmark File Viewer* for any file.

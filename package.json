@@ -1,8 +1,8 @@
 {
   "name": "flowmark",
   "displayName": "Flowmark — WYSIWYG Markdown Editor",
-  "description": "Edit Markdown visually in VS Code: tables, diagrams, spreadsheets, callouts and linked notes, with files kept as plain GitHub-Flavored Markdown.",
-  "version": "0.1.0",
+  "description": "WYSIWYG Markdown editor with Excel-style spreadsheets, Excalidraw and Mermaid diagrams, linked notes, and a built-in PDF, Word, image and archive viewer. Files stay plain Markdown.",
+  "version": "0.1.1",
   "publisher": "moeezishaq",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -18,16 +18,23 @@
   },
   "homepage": "https://github.com/MoeezIshaq/flow-editor#readme",
   "keywords": [
-    "markdown",
-    "wysiwyg",
-    "editor",
-    "notes",
-    "spreadsheet",
-    "mermaid",
     "diagram",
-    "wikilinks",
+    "docs",
+    "docx",
+    "editor",
+    "excalidraw",
+    "markdown",
+    "mermaid",
+    "notes",
     "obsidian",
-    "docs"
+    "pdf",
+    "pdf viewer",
+    "spreadsheet",
+    "viewer",
+    "wikilinks",
+    "wysiwyg",
+    "wysiwyg markdown",
+    "xlsx"
   ],
   "engines": {
     "vscode": "^1.146.0"

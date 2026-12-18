@@ -2,7 +2,7 @@
 
 # Flowmark: WYSIWYG Markdown Editor for VS Code
 
-Write Markdown the way it will look. Flowmark opens `.md` files in a rich editor with a toolbar, tables, diagrams, spreadsheets and linked notes, while the file on disk stays **plain GitHub-Flavored Markdown**. Nothing is locked in, and unedited parts of your file are saved back byte-for-byte.
+Write Markdown the way it will look. Flowmark opens `.md` files in a rich editor with a toolbar, tables, Excel-style spreadsheets, Excalidraw and Mermaid diagrams and linked notes. It also opens PDFs, Word files, images, archives and more in native-style viewers. The file on disk stays **plain GitHub-Flavored Markdown**. Nothing is locked in, and unedited parts of your file are saved back byte-for-byte.
 
 ![Flowmark editing a note with a spreadsheet and a diagram](media/screenshots/editor-light.png)
 
@@ -16,7 +16,7 @@ Write Markdown the way it will look. Flowmark opens `.md` files in a rich editor
 - **Dark and light**: 8 theme families, switchable from the app menu.
 - **Export**: HTML, PDF (needs Chrome or Chromium) and DOCX.
 - **Plain files, safe saves**: one edit changes only that block; CRLF and front matter are preserved.
-- **Private by design**: no accounts, no telemetry, no AI services. Everything runs locally.
+- **Private by design**: no accounts, no telemetry, no AI services. Everything runs locally. Your notes and files never leave your machine.
 
 ![PDF viewer with thumbnails and search](media/screenshots/pdf-viewer.png)
 

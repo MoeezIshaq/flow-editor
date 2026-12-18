@@ -10,6 +10,7 @@ Flowmark is already live as `moeezishaq.flowmark`. Every update is a **new versi
 The user authorised uploading each update through this skill, so do not ask again before the upload step. Still stop and tell the user if anything below fails.
 
 ## 1. Check
+- Privacy: before releasing, scan the tree, history and the VSIX for the user's real name, personal email and `/Users/` paths (see CLAUDE.md Privacy). Fix anything found before pushing.
 - `npx tsc --noEmit -p .` and `npx jest` must pass. If not, fix or stop. Do not release failing code.
 - `git status`: commit the finished work first (small, clear message).
 

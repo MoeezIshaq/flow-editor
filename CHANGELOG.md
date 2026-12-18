@@ -1,4 +1,11 @@
 # Changelog
 
+## 0.1.0 - 2026-12-17
+- PDF viewer rebuilt like a native reader: thumbnails and outline sidebar, page navigation, zoom and fit modes, rotate, find with highlights, document properties, save a copy, open in the default app.
+- Open almost any file: Word `.docx`, images, audio, video, zip contents, text and code, and a hex view for other files. Use *Open With… → Flowmark File Viewer* for any file.
+- Excalidraw drawings show a live preview in notes; double-click to edit in the full Excalidraw editor.
+- Fixed: `.excalidraw.svg` files failed to open in the Excalidraw editor.
+- Fixed: filled spreadsheet cells were unreadable in dark mode; minor toolbar startup error.
+
 ## 0.0.1
 - First public release: visual Markdown editing, embedded Excel-style spreadsheets, diagrams, linked notes, themes, export.

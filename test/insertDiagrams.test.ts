@@ -146,6 +146,17 @@ describe('blank spreadsheet', () => {
   });
 });
 
+describe('drawing preview in a note', () => {
+  it('shows the drawing svg as the card preview and opens Excalidraw on double-click', () => {
+    msg({ type: 'FILE_CREATED', kind: 'drawing', path: 'plan/sketch.excalidraw.svg', name: 'sketch' });
+    const card = document.querySelector('.file-card[data-path="plan/sketch.excalidraw.svg"]') as HTMLElement;
+    expect(card.querySelector('img.drawing-preview')!.getAttribute('src')).toContain('plan/sketch.excalidraw.svg');
+    expect(card.querySelector('.file-card-head')!.textContent).toContain('Drawing');
+    card.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(sent.filter((m) => m.type === 'OPEN_LINK').pop()).toEqual({ type: 'OPEN_LINK', target: 'plan/sketch.excalidraw.svg' });
+  });
+});
+
 describe('App menu dark mode', () => {
   it('offers a Dark mode toggle in the three-dot menu that applies at once and asks the host to persist it', () => {
     const sentNow: any[] = [];

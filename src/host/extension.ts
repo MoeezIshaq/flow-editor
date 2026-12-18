@@ -29,6 +29,8 @@ export function activate(context: vscode.ExtensionContext): void {
       vscode.window.registerCustomEditorProvider(`flowEditor.${k}`, new PanelEditorProvider(context, k), { webviewOptions: { retainContextWhenHidden: true } }),
     ),
     vscode.window.registerCustomEditorProvider('flowEditor.pdf', new PdfEditorProvider(context) as any, { supportsMultipleEditorsPerDocument: true }),
+    vscode.window.registerCustomEditorProvider('flowEditor.file', new PdfEditorProvider(context) as any, { supportsMultipleEditorsPerDocument: true }),
+    vscode.window.registerCustomEditorProvider('flowEditor.docs', new PdfEditorProvider(context) as any, { supportsMultipleEditorsPerDocument: true }),
     vscode.window.registerCustomEditorProvider('flowEditor.xlsx', new XlsxEditorProvider(context), { supportsMultipleEditorsPerDocument: true }),
     vscode.commands.registerCommand('flowEditor.registerMcpServer', async () => {
       const folder = vscode.workspace.workspaceFolders?.[0]?.uri;

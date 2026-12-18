@@ -6,13 +6,14 @@ import { notify } from './components/notify';
 import { ic } from './icons';
 import { requestSheet } from './remote';
 import { mountSheet } from './sheetGrid';
-import { el, post } from './state';
+import { S, el, post } from './state';
 
 const ICON: [RegExp, string, string][] = [
   [/\.(xlsx|csv|tsv)$/i, 'table', 'Open in spreadsheet panel'], [/\.bpmn$/i, 'server-process', 'Open BPMN editor'], [/\.excalidraw(\.svg)?$/i, 'edit', 'Open drawing editor'],
   [/\.pdf$/i, 'file-pdf', 'Open PDF'], [/\.ofk$/i, 'circuit-board', 'Open OpenFlow canvas'], [/\.(html?)$/i, 'code', 'Open file'], [/\.(d2|dot|gv)$/i, 'symbol-structure', 'Open diagram'],
 ];
 const isSheet = (p: string) => /\.(xlsx|csv|tsv)$/i.test(p);
+const isDrawing = (p: string) => /\.excalidraw\.svg$/i.test(p);
 
 /** Card for a linked file. Spreadsheets show a live grid preview; double-click or Open launches the editor. */
 export const FileCardView = FileCard.extend({
@@ -26,7 +27,8 @@ export const FileCardView = FileCard.extend({
       dom.style.position = 'relative';
       const head = el('div', 'file-card-head');
       head.innerHTML = ic(icon);
-      if (isSheet(path)) head.append(el('strong', '', 'Spreadsheet'), el('span', 'ui-hint', '/'), el('span', 'ui-hint mono', name)); else head.append(el('strong', '', name), el('span', 'ui-hint', path));
+      if (isDrawing(path)) head.append(el('strong', '', 'Drawing'), el('span', 'ui-hint', '/'), el('span', 'ui-hint mono', name));
+      else if (isSheet(path)) head.append(el('strong', '', 'Spreadsheet'), el('span', 'ui-hint', '/'), el('span', 'ui-hint mono', name)); else head.append(el('strong', '', name), el('span', 'ui-hint', path));
       const body = el('div', 'file-card-body');
       const tb = el('div', 'ui-embed-toolbar');
       let data: SheetData | null = null;
@@ -58,9 +60,18 @@ export const FileCardView = FileCard.extend({
         });
       };
       const load = async () => { if (!isSheet(path)) return; data = null; draw(); data = await requestSheet(path); draw(); };
+      if (isDrawing(path)) {
+        // The drawing is an SVG that still renders anywhere; show it as the preview and open Excalidraw on double-click.
+        const img = el('img', 'drawing-preview') as HTMLImageElement; img.alt = name;
+        const src = () => `${S.baseUri}/${encodeURI(path.replace(/^\.\//, ''))}?v=${Date.now()}`;
+        img.src = src();
+        img.onerror = () => { body.replaceChildren(el('div', 'ui-inline-error', `Drawing not found: ${path}`)); };
+        body.appendChild(img);
+        tb.appendChild(btn('refresh', 'Refresh preview', () => { img.src = src(); }));
+      }
       dom.append(head, body, tb);
       dom.ondblclick = (e) => { if (!(isSheet(path) && data?.ok && body.contains(e.target as Node))) open(); }; // a double-click inside a live grid edits the cell
-      if (isSheet(path)) void load(); else body.remove();
+      if (isSheet(path)) void load(); else if (!isDrawing(path)) body.remove();
       return { dom, ignoreMutation: () => true, stopEvent: (e) => tb.contains(e.target as Node) || body.contains(e.target as Node) || (e.type === 'dblclick'), update: (n) => n.type === node.type && n.attrs.path === path };
     };
   },

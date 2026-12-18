@@ -2,7 +2,7 @@
   "name": "flowmark",
   "displayName": "Flowmark — WYSIWYG Markdown Editor",
   "description": "Edit Markdown visually in VS Code: tables, diagrams, spreadsheets, callouts and linked notes, with files kept as plain GitHub-Flavored Markdown.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "publisher": "moeezishaq",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -75,6 +75,8 @@
     "dictionary-en": "^4.0.0",
     "exceljs": "^4.4.0",
     "js-yaml": "^5.6.0",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1",
     "mermaid": "^12.4.1",
     "nspell": "^2.1.5",
     "pdfjs-dist": "^6.5.438",
@@ -182,13 +184,36 @@
       },
       {
         "viewType": "flowEditor.pdf",
-        "displayName": "Flow PDF Viewer",
+        "displayName": "Flowmark PDF Viewer",
         "selector": [
           {
             "filenamePattern": "*.pdf"
           }
         ],
         "priority": "default"
+      },
+      {
+        "viewType": "flowEditor.docs",
+        "displayName": "Flowmark File Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.docx"
+          },
+          {
+            "filenamePattern": "*.zip"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "flowEditor.file",
+        "displayName": "Flowmark File Viewer (any file)",
+        "selector": [
+          {
+            "filenamePattern": "*"
+          }
+        ],
+        "priority": "option"
       },
       {
         "viewType": "flowEditor.xlsx",

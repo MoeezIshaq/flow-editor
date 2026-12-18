@@ -5,6 +5,7 @@ import BpmnModeler from 'bpmn-js/lib/Modeler';
 import { mountExcalidraw } from './excalidrawView';
 import ForceGraph3D from '3d-force-graph';
 import { mountPdf } from './pdfView';
+import { mountFile } from './fileView';
 import { mountSheet } from './sheetGrid';
 import { openDocument } from '../core/document';
 import { renderHtml } from '../core/export/htmlRenderer';
@@ -190,7 +191,8 @@ window.addEventListener('message', (ev: MessageEvent<PanelToWebview>) => {
   else if (m.kind === 'vega') void vega(m.text);
   else if (m.kind === 'xlsx') xlsxView(m.text);
   else if (m.kind === 'ofk') ofkEditor(m.text);
-  else if (m.kind === 'pdf') void mountPdf(root, m.data ?? '', m.workerUri ?? '', m.preRenderPages ?? 3);
+  else if (m.kind === 'pdf') void mountPdf(root, m.data ?? '', m.workerUri ?? '', m.preRenderPages ?? 3, (action) => vscode.postMessage({ type: 'PANEL_ACTION', action }));
+  else if (m.kind === 'file' && m.file) void mountFile(root, m.file, m.data ?? '', (action) => vscode.postMessage({ type: 'PANEL_ACTION', action }));
   else if (m.kind === 'presentation') presentation(m.slides ?? [], m.present ?? { fontSize: 1, widthPct: 100 });
   else if (m.kind === 'excalidraw') { if (!drawn) { drawn = true; root.innerHTML = ''; mountExcalidraw(root, m.fileName, m.text, change); } }
   else void bpmn(m.text);

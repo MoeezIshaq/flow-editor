@@ -10,12 +10,23 @@ Write Markdown the way it will look. Flowmark opens `.md` files in a rich editor
 
 - **Visual editing**: toolbar, slash menu (`/`), block handle (add or drag blocks), tables with sort, task lists, callouts, emoji, images by paste or drop, find and replace, outline and word count.
 - **Spreadsheets in your notes**: Insert → Spreadsheet creates an `.xlsx` next to the note and embeds an Excel-style grid (formula bar, formatting toolbar, sheet tabs) you edit in place.
-- **Diagrams**: Mermaid, D2, Graphviz, Vega-Lite, BPMN, Excalidraw and OpenFlow canvases.
+- **Diagrams**: Mermaid, D2, Graphviz, Vega-Lite, BPMN, OpenFlow canvases and **Excalidraw**. Insert → Drawing puts a live preview in the note; double-click it to edit in the full Excalidraw editor.
+- **Open almost any file**: a native-style PDF reader (thumbnails, outline, page navigation, zoom, fit, rotate, find, document properties, save a copy), plus viewers for Word `.docx`, images, audio and video, zip archives, text and code, and a hex view for anything else. Right-click a file → *Open With…* → *Flowmark File Viewer* for any file type.
 - **Linked notes**: `[[wikilinks]]` with autocomplete, backlinks, link previews on hover, a graph view, and Link Guardian, which repairs links when you rename or move files.
 - **Dark and light**: 8 theme families, switchable from the app menu.
 - **Export**: HTML, PDF (needs Chrome or Chromium) and DOCX.
 - **Plain files, safe saves**: one edit changes only that block; CRLF and front matter are preserved.
 - **Private by design**: no accounts, no telemetry, no AI services. Everything runs locally.
+
+![PDF viewer with thumbnails and search](media/screenshots/pdf-viewer.png)
+
+![Excalidraw drawings inside a note](media/screenshots/excalidraw-in-note.png)
+
+![Excalidraw editor](media/screenshots/excalidraw-editor.png)
+
+![Word documents open in place](media/screenshots/word-viewer.png)
+
+![Archive contents](media/screenshots/archive-viewer.png)
 
 ![Dark theme](media/screenshots/editor-dark.png)
 

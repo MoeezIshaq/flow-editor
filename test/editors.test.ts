@@ -71,3 +71,14 @@ describe('external tool runner', () => {
     expect((r as any).error).toMatch(/timed out/i);
   });
 });
+
+describe('excalidraw scene in a webview (no Buffer)', () => {
+  it('round trips non-ASCII text without Node globals', () => {
+    const saved = (globalThis as any).Buffer;
+    (globalThis as any).Buffer = undefined;
+    try {
+      const out = embedScene('<svg xmlns="http://www.w3.org/2000/svg"></svg>', { elements: [{ id: 'a', text: 'Zahlungsabgleich — ü 中文' }] });
+      expect(extractScene(out)).toEqual({ elements: [{ id: 'a', text: 'Zahlungsabgleich — ü 中文' }] });
+    } finally { (globalThis as any).Buffer = saved; }
+  });
+});

@@ -146,6 +146,13 @@ document.addEventListener('click', (ev) => {
   post({ type: WebviewToHost.OPEN_LINK, target });
 });
 
+// Double-click a drawing image (![](x.excalidraw.svg)) to edit it in Excalidraw.
+document.addEventListener('dblclick', (ev) => {
+  const img = (ev.target as HTMLElement).closest?.('#editor img') as HTMLImageElement | null;
+  const m = img?.getAttribute('src')?.match(/^(.*\.excalidraw\.svg)/i);
+  if (m) post({ type: WebviewToHost.OPEN_LINK, target: decodeURI(m[1].replace(S.baseUri + '/', '')) });
+});
+
 // ---------- host messages ----------
 window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
   const m = ev.data;

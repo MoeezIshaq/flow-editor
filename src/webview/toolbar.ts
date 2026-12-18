@@ -127,7 +127,7 @@ export function renderToolbar(): void {
 /** Hide items one at a time into the overflow button, in the documented order, until the toolbar fits. */
 export function layout(): void {
   const bar = $('toolbar');
-  if (!bar) return;
+  if (!bar || !overflowBtn) return; // the resize observer can fire before the toolbar is built
   items.forEach((i) => { i.node.style.display = ''; });
   const inTable = S.session?.editor.isActive('table');
   const hide = OVERFLOW_ORDER.filter((id) => !(id === 'table' && inTable));

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2 - 2026-12-17
+- Marketplace screenshots of Excalidraw now show the plain default font instead of the hand-drawn one.
+
 ## 0.1.1 - 2026-12-17
 - Excalidraw drawings use a plain sans-serif font by default, so they look the same in notes and in the editor.
 - Updated the extension description, keywords and README to cover the PDF and file viewers and Excalidraw.

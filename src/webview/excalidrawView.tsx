@@ -29,5 +29,5 @@ export function mountExcalidraw(el: HTMLElement, fileName: string, text: string,
   root?.unmount();
   el.style.height = '100vh';
   root = createRoot(el);
-  root.render(<Excalidraw initialData={initial ? { elements: initial.elements, appState: initial.appState, files: initial.files } : undefined} onChange={onChange} />);
+  root.render(<Excalidraw initialData={initial ? { elements: initial.elements, appState: { currentItemFontFamily: 2, ...initial.appState }, files: initial.files } : { appState: { currentItemFontFamily: 2 } }} onChange={onChange} />);
 }

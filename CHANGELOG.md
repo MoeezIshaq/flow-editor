@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3 - 2026-12-17
+- Excalidraw now draws crisp, straight lines by default (no hand-drawn wobble); the example drawing and screenshots match.
+
 ## 0.1.2 - 2026-12-17
 - Marketplace screenshots of Excalidraw now show the plain default font instead of the hand-drawn one.
 

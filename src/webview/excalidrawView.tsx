@@ -5,6 +5,8 @@ import '@excalidraw/excalidraw/index.css';
 import { embedScene, extractScene } from '../core/editors/excalidrawSvg';
 
 let root: Root | null = null;
+// Plain defaults: Helvetica text and crisp (not hand-drawn) lines. The hand-drawn font can't load in note previews.
+const DEFAULTS = { currentItemFontFamily: 2, currentItemRoughness: 0 };
 
 /** Mounts Excalidraw for `.excalidraw` (json) or `.excalidraw.svg` (svg with the scene embedded). */
 export function mountExcalidraw(el: HTMLElement, fileName: string, text: string, save: (text: string) => void): void {
@@ -29,5 +31,5 @@ export function mountExcalidraw(el: HTMLElement, fileName: string, text: string,
   root?.unmount();
   el.style.height = '100vh';
   root = createRoot(el);
-  root.render(<Excalidraw initialData={initial ? { elements: initial.elements, appState: { currentItemFontFamily: 2, ...initial.appState }, files: initial.files } : { appState: { currentItemFontFamily: 2 } }} onChange={onChange} />);
+  root.render(<Excalidraw initialData={initial ? { elements: initial.elements, appState: { ...DEFAULTS, ...initial.appState }, files: initial.files } : { appState: DEFAULTS }} onChange={onChange} />);
 }

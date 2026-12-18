@@ -2,7 +2,7 @@
   "name": "flowmark",
   "displayName": "Flowmark — WYSIWYG Markdown Editor",
   "description": "WYSIWYG Markdown editor with Excel-style spreadsheets, Excalidraw and Mermaid diagrams, linked notes, and a built-in PDF, Word, image and archive viewer. Files stay plain Markdown.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "moeezishaq",
   "icon": "media/icon.png",
   "galleryBanner": {

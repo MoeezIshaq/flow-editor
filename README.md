@@ -1,30 +1,49 @@
-# Flow Editor
+<p align="center"><img src="media/icon.png" width="96" alt="Flowmark logo"></p>
 
-A WYSIWYG Markdown workspace for VS Code. Files stay plain GitHub-Flavored Markdown on disk; the rich view is only a view.
+# Flowmark: WYSIWYG Markdown Editor for VS Code
 
-## Run it
-```
-npm install
-npm run build
-```
-Press **F5** in VS Code (uses `.vscode/launch.json`). Open any `.md` file; it opens in Flow Editor by default.
+Write Markdown the way it will look. Flowmark opens `.md` files in a rich editor with a toolbar, tables, diagrams, spreadsheets and linked notes, while the file on disk stays **plain GitHub-Flavored Markdown**. Nothing is locked in, and unedited parts of your file are saved back byte-for-byte.
 
-## Package
-`npx @vscode/vsce package` (needs a `repository` field or `--allow-missing-repository`).
+![Flowmark editing a note with a spreadsheet and a diagram](media/screenshots/editor-light.png)
 
-## What is in it
-- **Editor**: toolbar, slash menu (`/`), block actions, emoji, copy/paste as Markdown, image paste/drop with resize handles, find & replace (Cmd/Ctrl+F), link bar (Cmd/Ctrl+K), outline, word count, source toggle, tables with sort, CSV/TSV paste-as-table, spell check, mermaid diagrams.
-- **Save fidelity**: unedited blocks are written back byte-for-byte; one edit changes only that block; CRLF is kept.
-- **Extended syntax**: alerts, `<mark>`, `++underline++`, text colour, panels, wikilinks (with autocomplete on `[[`), embeds, hashtags, file cards, review comments `%%x%%`, ```` ```toc ````, frontmatter. A linter reports near-misses in the Problems panel.
-- **Export**: HTML, PDF (needs Chrome/Chromium; `flowEditor.chromePath`), DOCX.
-- **Other editors**: BPMN, Excalidraw (`.excalidraw`, `.excalidraw.svg`), D2/Graphviz viewer (needs `d2`/`dot`), Vega-Lite (`.vl.json` and ```` ```vega-lite ````), PDF viewer (pdf.js), xlsx editor (values only; formatting and formulas are not preserved on save), CSV/TSV grid and HTML outline (via *Open With*).
-- **Agent tooling**: an MCP server (`dist/mcp-server.js`, stdio, no model calls) exposing the vault: find/get docs, related notes, issues, review comments, validate, syntax, update frontmatter, create note. Run *Flow: Register MCP Server* to write `.vscode/mcp.json`. The index is persisted as `graph.json`/`search.json` under the Flow home (`~/Library/Application Support/flow-editor` on macOS).
-- **Vault**: background index, backlinks, search, broken-link report, orphan detection, 3D graph, Link Guardian (fixes links on rename/move).
-- **Presentation** (Cmd/Ctrl+Shift+Alt+P), **Save to Git** (Cmd/Ctrl+Alt+G), **Convert to Markdown** (needs `markitdown`).
-- Themes (8 families, light/dark), zoom and width settings under `flowEditor.*`.
+## Highlights
 
-## Not included
-AI features of any kind, Jira/Confluence, marketplace/skills, OpenFlowKit, collaboration, semantic search, and the engineering harness. Smaller gaps: a block drag handle (use the block buttons), CodeMirror source mode (plain textarea), Excalidraw mermaid conversion and bundled fonts.
+- **Visual editing**: toolbar, slash menu (`/`), block handle (add or drag blocks), tables with sort, task lists, callouts, emoji, images by paste or drop, find and replace, outline and word count.
+- **Spreadsheets in your notes**: Insert → Spreadsheet creates an `.xlsx` next to the note and embeds an Excel-style grid (formula bar, formatting toolbar, sheet tabs) you edit in place.
+- **Diagrams**: Mermaid, D2, Graphviz, Vega-Lite, BPMN, Excalidraw and OpenFlow canvases.
+- **Linked notes**: `[[wikilinks]]` with autocomplete, backlinks, link previews on hover, a graph view, and Link Guardian, which repairs links when you rename or move files.
+- **Dark and light**: 8 theme families, switchable from the app menu.
+- **Export**: HTML, PDF (needs Chrome or Chromium) and DOCX.
+- **Plain files, safe saves**: one edit changes only that block; CRLF and front matter are preserved.
+- **Private by design**: no accounts, no telemetry, no AI services. Everything runs locally.
+
+![Dark theme](media/screenshots/editor-dark.png)
+
+![Insert menu](media/screenshots/insert-menu.png)
+
+## Getting started
+
+1. Install the extension and open any `.md` file. It opens in Flowmark by default; use **Open as text** in the toolbar or *Open With…* to switch.
+2. Type `/` for blocks, or use the **Insert** menu.
+3. Open the **Flow** icon in the activity bar for your notes, graph and search.
+
+## Requirements and limits
+
+- PDF export needs Chrome or Chromium (`flowEditor.chromePath`). D2 and Graphviz diagrams need the `d2` and `dot` commands on your PATH.
+- Spreadsheets keep cell values and basic formatting. Formulas, charts and images inside an existing `.xlsx` are not preserved when saved.
+- Spreadsheet formulas are not calculated.
+
+## Settings
+
+All settings live under `flowEditor.*` (theme, zoom, content width, media folder and more). Open them from the app menu → **Settings**.
+
+## Other tools
+
+An MCP server (`dist/mcp-server.js`, stdio, no model calls) exposes your notes to tools that speak MCP. Run **Flow: Register MCP Server** to write `.vscode/mcp.json`.
+
+## License
+
+MIT
 
 ## Develop
 `npm test` (jest, jsdom), `npm run typecheck`, `npm run generate:settings` after editing `src/shared/settingsRegistry.ts`.

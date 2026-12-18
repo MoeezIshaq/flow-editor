@@ -9,3 +9,9 @@ tsconfig.json
 jest.config.js
 esbuild.mjs
 .vscode/**
+
+media/screenshots/**
+media/icon.svg
+AGENTS.md
+CLAUDE.md
+flow-editor-*.vsix

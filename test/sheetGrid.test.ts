@@ -98,3 +98,9 @@ describe('toolbar icons and tools', () => {
     expect(back[0].fmt).toEqual({ '0,0': { bd: 1 } });
   });
 });
+
+it('a filled cell without a text colour gets dark text so it stays readable in dark mode', () => {
+  document.body.innerHTML = '<div id="h"></div>';
+  mountSheet(document.getElementById('h')!, { sheets: [{ name: 'S', rows: [['a']], fmt: { '0,0': { fill: '#e0e7ff' } } }], editable: false, minCols: 2, minRows: 2 });
+  expect(td(0, 0).style.color).toBe('rgb(31, 31, 31)');
+});

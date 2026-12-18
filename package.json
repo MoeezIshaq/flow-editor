@@ -1,9 +1,34 @@
 {
-  "name": "flow-editor",
-  "displayName": "Flow Editor",
-  "description": "WYSIWYG Markdown workspace",
+  "name": "flowmark",
+  "displayName": "Flowmark — WYSIWYG Markdown Editor",
+  "description": "Edit Markdown visually in VS Code: tables, diagrams, spreadsheets, callouts and linked notes, with files kept as plain GitHub-Flavored Markdown.",
   "version": "0.0.1",
-  "publisher": "local",
+  "publisher": "moeezishaq",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#4F46E5",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MoeezIshaq/flow-editor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MoeezIshaq/flow-editor/issues"
+  },
+  "homepage": "https://github.com/MoeezIshaq/flow-editor#readme",
+  "keywords": [
+    "markdown",
+    "wysiwyg",
+    "editor",
+    "notes",
+    "spreadsheet",
+    "mermaid",
+    "diagram",
+    "wikilinks",
+    "obsidian",
+    "docs"
+  ],
   "engines": {
     "vscode": "^1.146.0"
   },
@@ -444,8 +469,9 @@
     }
   },
   "categories": [
+    "Visualization",
     "Notebooks",
     "Other"
   ],
-  "license": "UNLICENSED"
+  "license": "MIT"
 }

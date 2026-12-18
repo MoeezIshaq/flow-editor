@@ -78,7 +78,7 @@ export function mountSheet(host: HTMLElement, o: GridOpts): void {
     const st = td.style;
     st.fontWeight = f.b ? '700' : ''; st.fontStyle = f.i ? 'italic' : '';
     st.textDecoration = [f.u ? 'underline' : '', f.s ? 'line-through' : ''].filter(Boolean).join(' ');
-    st.color = f.color ?? ''; st.backgroundColor = f.fill ?? '';
+    st.color = f.color ?? (f.fill ? '#1f1f1f' : ''); st.backgroundColor = f.fill ?? ''; // like Excel: dark text on a custom fill, so it stays readable in dark mode
     st.textAlign = f.h ?? (f.nf || /^-?\d+(\.\d+)?$/.test(value(r, c)) ? 'right' : '');
     st.verticalAlign = f.v ?? ''; st.fontSize = f.size ? `${f.size}px` : '';
     st.whiteSpace = f.wrap ? 'normal' : '';
